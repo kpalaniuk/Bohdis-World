@@ -30,6 +30,7 @@ import {
   updateUserRole, 
   resetUserPassword,
   unlockItemForUser,
+  revokeUserSessions,
   deleteUser,
   AdminUserView,
   UserRole,
@@ -192,6 +193,17 @@ export default function AdminPage() {
       showMessage('error', result.error || 'Failed to reset password');
     }
     
+    setActionLoading(null);
+  };
+
+  const handleRevokeSessions = async (targetUserId: string) => {
+    setActionLoading(`revoke-${targetUserId}`);
+    const result = await revokeUserSessions(targetUserId);
+    if (result.success) {
+      showMessage('success', `Signed out on every device (${result.revoked} session${result.revoked === 1 ? '' : 's'}).`);
+    } else {
+      showMessage('error', result.error || 'Failed to sign out sessions');
+    }
     setActionLoading(null);
   };
 
@@ -657,6 +669,20 @@ export default function AdminPage() {
                           disabled={actionLoading === `password-${targetUser.id}`}
                         >
                           {actionLoading === `password-${targetUser.id}` ? '...' : 'RESET'}
+                        </PixelButton>
+                      </div>
+
+                      {/* Sign out everywhere: revokes "keep me signed in" sessions on every device */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Key className="text-ocean-blue" size={18} />
+                        <span className="font-lcd text-gray-300 text-sm">Sessions:</span>
+                        <PixelButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => handleRevokeSessions(targetUser.id)}
+                          disabled={actionLoading === `revoke-${targetUser.id}`}
+                        >
+                          {actionLoading === `revoke-${targetUser.id}` ? '...' : 'SIGN OUT EVERYWHERE'}
                         </PixelButton>
                       </div>
 

@@ -8,6 +8,7 @@ import {
   normalizeBohdiAnswer,
 } from '@/lib/server/bohdiClaim';
 import { getDb } from '@/lib/server/db';
+import { AUTH_MESSAGES } from '@/lib/authMessages';
 import { getClientIp, jsonError, readJson } from '@/lib/server/http';
 import { verifyPassword } from '@/lib/server/passwords';
 import { RPC, TABLES } from '@/lib/server/tables';
@@ -16,7 +17,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const CLAIMED_MESSAGE = "Bohdi's account is already set up. Sign in instead.";
-const LOCK_MESSAGE = 'Too many tries. Wait 5 minutes and try again.';
+const LOCK_MESSAGE = AUTH_MESSAGES.locked;
 
 export async function POST(request: Request) {
   const body = await readJson(request);

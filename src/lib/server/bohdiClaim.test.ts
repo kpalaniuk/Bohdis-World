@@ -152,4 +152,23 @@ describe('Bohdi claim handlers', () => {
     expect(tokenRow.value).toBe(createHash('sha256').update(rawToken).digest('hex'));
     expect(tokenRow.value).not.toBe(rawToken);
   });
+
+  it('keeps Bohdi signed in after claiming and saves his chosen username in lowercase', async () => {
+    const cookie = await verifiedCookie();
+    const response = await claimAccount(post('/api/auth/bohdi/claim', {
+      username: 'My_Name7',
+      password: 'secret1',
+    }, { cookie }));
+    expect(response.status).toBe(201);
+    expect((await response.json()).user.username).toBe('my_name7');
+    const setCookie = response.headers.get('set-cookie') || '';
+    expect(setCookie).toMatch(/bw_session=[^;]+;.*Max-Age=15552000/);
+    expect(mocked.db.tables[TABLES.sessions][0].persistent).toBe(true);
+  });
+
+  it('respects remember=false at claim time', async () => {
+    const cookie = await verifiedCookie();
+    await claimAccount(post('/api/auth/bohdi/claim', { username: 'someone', password: 'secret1', remember: false }, { cookie }));
+    expect(mocked.db.tables[TABLES.sessions][0].persistent).toBe(false);
+  });
 });

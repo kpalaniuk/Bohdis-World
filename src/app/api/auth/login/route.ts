@@ -1,21 +1,23 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/server/db';
 import { RPC, TABLES } from '@/lib/server/tables';
-import { cleanUsername, getClientIp, jsonError, readJson } from '@/lib/server/http';
+import { AUTH_MESSAGES } from '@/lib/authMessages';
+import { cleanUsername, getClientIp, jsonError, readJson, wantsRemember } from '@/lib/server/http';
 import { hashPassword, verifyPassword } from '@/lib/server/passwords';
 import { createSession, setSessionCookie } from '@/lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const LOCK_MESSAGE = 'Too many tries. Wait 5 minutes and try again.';
+const LOCK_MESSAGE = AUTH_MESSAGES.locked;
+const BAD_LOGIN = AUTH_MESSAGES.badLogin;
 
 export async function POST(request: Request) {
   const body = await readJson(request);
   const username = cleanUsername(body?.username);
   const password = body?.password;
   if (!username || typeof password !== 'string' || password.length < 1 || password.length > 200) {
-    return jsonError('Invalid username or password', 400);
+    return jsonError(BAD_LOGIN, 400);
   }
 
   const db = getDb();
@@ -25,7 +27,7 @@ export async function POST(request: Request) {
     .select('id, username, display_name, password_hash, created_at, role, can_gift_items, failed_login_count, locked_until')
     .eq('username', username)
     .single();
-  if (error || !user) return jsonError('Invalid username or password', 401);
+  if (error || !user) return jsonError(BAD_LOGIN, 401);
 
   const now = new Date();
   // Count the attempt BEFORE checking the password, atomically in Postgres, so a burst of parallel
@@ -55,7 +57,7 @@ export async function POST(request: Request) {
   const verified = await verifyPassword(password, user.password_hash);
   if (!verified.ok) {
     const lockedNow = !attemptError && (attemptRow?.failed_login_count ?? 0) >= 5;
-    return jsonError(lockedNow ? LOCK_MESSAGE : 'Invalid username or password', lockedNow ? 429 : 401);
+    return jsonError(lockedNow ? LOCK_MESSAGE : BAD_LOGIN, lockedNow ? 429 : 401);
   }
 
   const update: Record<string, unknown> = {
@@ -68,7 +70,8 @@ export async function POST(request: Request) {
   await db.from(TABLES.loginFailures).delete().eq('username', username).eq('ip', ip);
   await db.from(TABLES.sessions).delete().eq('user_id', user.id).lt('expires_at', now.toISOString());
 
-  const token = await createSession(user.id);
+  const remember = wantsRemember(body);
+  const token = await createSession(user.id, remember);
   const safeUser = {
     id: user.id,
     username: user.username,
@@ -78,7 +81,7 @@ export async function POST(request: Request) {
     can_gift_items: user.can_gift_items,
   };
   const response = NextResponse.json({ user: safeUser });
-  setSessionCookie(response, token);
+  setSessionCookie(response, token, remember);
 
   const { data: profile } = await db.from(TABLES.userProfiles).select('id').eq('simple_user_id', user.id).single();
   if (profile) {

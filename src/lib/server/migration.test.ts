@@ -2,10 +2,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const migrations = ['000_full_schema.sql', '001_bohdi_claim.sql', '002_elma_levels.sql'].map(file => ({
-  file,
-  sql: readFileSync(resolve(process.cwd(), 'migrations', file), 'utf8'),
-}));
+// Every numbered migration (000_*.sql, 001_*.sql, ...) is checked, so new ones are covered automatically.
+const migrations = readdirSync(resolve(process.cwd(), 'migrations'))
+  .filter(file => /^\d{3}_.*\.sql$/.test(file))
+  .sort()
+  .map(file => ({
+    file,
+    sql: readFileSync(resolve(process.cwd(), 'migrations', file), 'utf8'),
+  }));
 
 function filesBelow(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
@@ -15,6 +19,10 @@ function filesBelow(directory: string): string[] {
 }
 
 describe('shared Kanons schema migration', () => {
+  it('finds the numbered migrations', () => {
+    expect(migrations.map(m => m.file)).toEqual(expect.arrayContaining(['000_full_schema.sql', '001_bohdi_claim.sql', '002_elma_levels.sql']));
+  });
+
   it('does not contain schema-wide or destructive statements', () => {
     for (const { file, sql } of migrations) {
       expect(sql, file).not.toMatch(/ALL\s+TABLES\s+IN\s+SCHEMA/i);

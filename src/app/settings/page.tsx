@@ -47,6 +47,11 @@ export default function SettingsPage() {
     router.push('/');
   };
 
+  const handleSignOutEverywhere = async () => {
+    await signOut(true);
+    router.push('/');
+  };
+
   const handleChangePassword = async () => {
     if (!user?.id) return;
     
@@ -230,8 +235,12 @@ export default function SettingsPage() {
                         </div>
                       )}
                       <div className="space-y-2">
+                        {/* Hidden username lets password managers update the right saved login. */}
+                        <input type="text" name="username" autoComplete="username" value={user?.username || ''} readOnly hidden />
                         <input
                           type="password"
+                          name="current-password"
+                          autoComplete="current-password"
                           value={currentPassword}
                           onChange={(e) => setCurrentPassword(e.target.value)}
                           placeholder="Current Password"
@@ -239,6 +248,8 @@ export default function SettingsPage() {
                         />
                         <input
                           type="password"
+                          name="new-password"
+                          autoComplete="new-password"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           placeholder="New Password"
@@ -246,6 +257,8 @@ export default function SettingsPage() {
                         />
                         <input
                           type="password"
+                          name="confirm-password"
+                          autoComplete="new-password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           placeholder="Confirm New Password"
@@ -281,6 +294,25 @@ export default function SettingsPage() {
                   )}
                 </div>
               )}
+
+              {/* Sign out on every device (ends "keep me signed in" sessions too) */}
+              <button
+                onClick={handleSignOutEverywhere}
+                className="
+                  w-full p-4
+                  bg-pixel-shadow/50 border-4 border-pixel-shadow
+                  flex items-center gap-3
+                  hover:bg-pixel-shadow
+                  transition-colors
+                "
+                style={{ boxShadow: '3px 3px 0px #1a1a1a' }}
+              >
+                <LogOut size={20} className="text-sunset-orange" />
+                <span className="font-lcd text-white text-left">
+                  Sign out on all my devices
+                  <span className="block text-gray-500 text-sm">Use this if you signed in on someone else&apos;s iPad.</span>
+                </span>
+              </button>
             </div>
           </div>
 

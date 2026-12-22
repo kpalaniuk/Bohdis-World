@@ -9,8 +9,29 @@ if (typeof window !== 'undefined') {
 }
 
 export const SESSION_COOKIE = 'bw_session';
-export const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
-const REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
+/** "Keep me signed in on this device": 180 days, renewed (rolling) at most once a day while in use. */
+export const REMEMBER_MAX_AGE = 60 * 60 * 24 * 180;
+/** Without "keep me signed in": a browser-session cookie backed by a 12-hour server session, renewed hourly. */
+export const SHORT_MAX_AGE = 60 * 60 * 12;
+/** @deprecated kept for older imports; equals the remembered lifetime. */
+export const SESSION_MAX_AGE = REMEMBER_MAX_AGE;
+
+export function sessionPolicy(persistent: boolean) {
+  return persistent
+    ? { maxAgeSeconds: REMEMBER_MAX_AGE, refreshAfterMs: 24 * 60 * 60 * 1000 }
+    : { maxAgeSeconds: SHORT_MAX_AGE, refreshAfterMs: 60 * 60 * 1000 };
+}
+
+function cookieOptions(persistent: boolean) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    path: '/',
+    // No maxAge = the browser forgets it when it closes. Remembered sessions survive restarts.
+    ...(persistent ? { maxAge: REMEMBER_MAX_AGE } : {}),
+  };
+}
 
 export type SessionRole = 'user' | 'admin' | 'superuser';
 export interface SessionUser {
@@ -41,30 +62,25 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
-export async function createSession(userId: string): Promise<string> {
+export async function createSession(userId: string, persistent = false): Promise<string> {
   const db = getDb();
   const token = randomBytes(32).toString('base64url');
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_MAX_AGE * 1000);
+  const expiresAt = new Date(now.getTime() + sessionPolicy(persistent).maxAgeSeconds * 1000);
   const { error } = await db.from(TABLES.sessions).insert({
     user_id: userId,
     token_hash: hashToken(token),
     created_at: now.toISOString(),
     expires_at: expiresAt.toISOString(),
     last_seen_at: now.toISOString(),
+    persistent,
   });
   if (error) throw new Error(`Failed to create session: ${error.message}`);
   return token;
 }
 
-export function setSessionCookie(response: NextResponse, token: string): void {
-  response.cookies.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: SESSION_MAX_AGE,
-  });
+export function setSessionCookie(response: NextResponse, token: string, persistent = false): void {
+  response.cookies.set(SESSION_COOKIE, token, cookieOptions(persistent));
 }
 
 export function clearSessionCookie(response: NextResponse): void {
@@ -83,6 +99,11 @@ export async function deleteSession(request: Request): Promise<void> {
   await getDb().from(TABLES.sessions).delete().eq('token_hash', hashToken(token));
 }
 
+/** Signs the user out on every device (including this one). */
+export async function deleteAllSessions(userId: string): Promise<void> {
+  await getDb().from(TABLES.sessions).delete().eq('user_id', userId);
+}
+
 export async function deleteOtherSessions(request: Request, userId: string): Promise<void> {
   const token = readCookie(request, SESSION_COOKIE);
   if (!token) return;
@@ -97,7 +118,7 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
   const tokenHash = hashToken(token);
   const { data: session, error: sessionError } = await db
     .from(TABLES.sessions)
-    .select('id, user_id, expires_at, last_seen_at')
+    .select('id, user_id, expires_at, last_seen_at, persistent')
     .eq('token_hash', tokenHash)
     .single();
   if (sessionError || !session) return null;
@@ -122,21 +143,18 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
     .single();
   if (profileError || !profile) return null;
 
+  const persistent = session.persistent === true;
+  const policy = sessionPolicy(persistent);
   const lastSeen = new Date(session.last_seen_at).getTime();
-  if (!Number.isFinite(lastSeen) || now.getTime() - lastSeen >= REFRESH_AFTER_MS) {
+  if (!Number.isFinite(lastSeen) || now.getTime() - lastSeen >= policy.refreshAfterMs) {
+    // Rolling refresh: an in-use session keeps sliding forward; an idle one runs out.
     await db.from(TABLES.sessions).update({
       last_seen_at: now.toISOString(),
-      expires_at: new Date(now.getTime() + SESSION_MAX_AGE * 1000).toISOString(),
+      expires_at: new Date(now.getTime() + policy.maxAgeSeconds * 1000).toISOString(),
     }).eq('id', session.id);
     try {
       const cookieStore = await nextCookies();
-      cookieStore.set(SESSION_COOKIE, token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        maxAge: SESSION_MAX_AGE,
-      });
+      cookieStore.set(SESSION_COOKIE, token, cookieOptions(persistent));
     } catch {
       // Unit tests and non-Next callers do not have a mutable cookie store.
     }

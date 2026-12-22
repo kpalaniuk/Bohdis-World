@@ -20,6 +20,7 @@ import { GET as adminActivities } from '@/app/api/admin/activities/route';
 import { GET as getForum } from '@/app/api/forum/route';
 import { PUT as changeOwnPassword } from '@/app/api/auth/password/route';
 import { hashPassword } from './passwords';
+import { AUTH_MESSAGES } from '@/lib/authMessages';
 
 const TOKEN = 'test-session-token';
 function request(path: string, method = 'GET', body?: Record<string, unknown>) {
@@ -56,7 +57,7 @@ describe('security-sensitive handlers', () => {
       response = await login(new Request('http://localhost/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'bohdi', password: 'wrong' }) }));
     }
     expect(response.status).toBe(429);
-    await expect(response.json()).resolves.toEqual({ error: 'Too many tries. Wait 5 minutes and try again.' });
+    await expect(response.json()).resolves.toEqual({ error: AUTH_MESSAGES.locked });
   });
 
   it('limits lockout to the failing username and IP pair', async () => {

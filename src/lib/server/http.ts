@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { normalizeUsername } from '@/lib/authMessages';
 import { getSessionUser, type SessionUser } from './session';
 
 export function jsonError(error: string, status: number): NextResponse {
@@ -39,10 +40,15 @@ export function requireAdmin(user: SessionUser): NextResponse | null {
   return user.role === 'admin' || user.role === 'superuser' ? null : jsonError('Forbidden', 403);
 }
 
+/** Usernames are case-insensitive: "Bohdi", "BOHDI " and "bohdi" are the same account (and the same lockout key). */
 export function cleanUsername(value: unknown): string | null {
   if (typeof value !== 'string') return null;
-  const username = value.trim().toLowerCase();
-  return /^[a-z0-9_]{3,20}$/.test(username) ? username : null;
+  return normalizeUsername(value);
+}
+
+/** "Keep me signed in on this device" flag. Anything other than literal true means a short session. */
+export function wantsRemember(body: Record<string, unknown> | null): boolean {
+  return body?.remember === true;
 }
 
 export function validDisplayName(value: unknown): value is string {

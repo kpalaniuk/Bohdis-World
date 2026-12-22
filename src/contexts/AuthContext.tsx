@@ -47,11 +47,12 @@ interface AuthContextType {
   isSuperuser: boolean;
   
   // Simple auth methods
-  signInWithUsername: (username: string, password: string) => Promise<{ error: string | null }>;
-  signUpWithUsername: (username: string, password: string, displayName?: string, code?: string) => Promise<{ error: string | null }>;
+  signInWithUsername: (username: string, password: string, remember?: boolean) => Promise<{ error: string | null }>;
+  signUpWithUsername: (username: string, password: string, displayName?: string, code?: string, remember?: boolean) => Promise<{ error: string | null }>;
   verifyBohdi: (answer: string) => Promise<{ error: string | null }>;
-  claimBohdi: (username: string, password: string, displayName?: string) => Promise<{ error: string | null }>;
-  signOut: () => Promise<void>;
+  claimBohdi: (username: string, password: string, displayName?: string, remember?: boolean) => Promise<{ error: string | null }>;
+  /** everywhere=true also signs out every other device for this account. */
+  signOut: (everywhere?: boolean) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -169,8 +170,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     syncUserProgress();
   }, [user, authMethod, isLoaded]);
 
-  const signInWithUsername = useCallback(async (username: string, password: string) => {
-    const result = await signInSimple(username, password);
+  const signInWithUsername = useCallback(async (username: string, password: string, remember = false) => {
+    const result = await signInSimple(username, password, remember);
     if (result.user) {
       setSimpleUser(result.user);
       // Reset sync ref to trigger sync for new user
@@ -180,8 +181,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: result.error || 'Failed to sign in' };
   }, []);
 
-  const signUpWithUsername = useCallback(async (username: string, password: string, displayName?: string, code?: string) => {
-    const result = await signUpSimple(username, password, displayName, code);
+  const signUpWithUsername = useCallback(async (username: string, password: string, displayName?: string, code?: string, remember = false) => {
+    const result = await signUpSimple(username, password, displayName, code, remember);
     if (result.user) {
       setSimpleUser(result.user);
       // Reset sync ref to trigger sync for new user
@@ -196,8 +197,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: result.ok ? null : result.error || 'Failed to check answer' };
   }, []);
 
-  const claimBohdi = useCallback(async (username: string, password: string, displayName?: string) => {
-    const result = await claimBohdiAccount(username, password, displayName);
+  const claimBohdi = useCallback(async (username: string, password: string, displayName?: string, remember = true) => {
+    const result = await claimBohdiAccount(username, password, displayName, remember);
     if (result.user) {
       setSimpleUser(result.user);
       hasSyncedRef.current = null;
@@ -206,11 +207,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: result.error || 'Failed to create account' };
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (everywhere = false) => {
     // Reset sync ref on sign out
     hasSyncedRef.current = null;
     
-    await signOutSimple();
+    await signOutSimple(everywhere === true);
     useCoinStore.getState().resetCoins();
     useGameStore.getState().resetGame();
     useUnlockStore.getState().resetUnlocks();

@@ -34,7 +34,7 @@ export const TABLE_COLUMNS: Record<string, readonly string[]> = {
   [TABLES.simpleUsers]: ['id', 'username', 'password_hash', 'display_name', 'role', 'can_gift_items', 'created_at', 'last_login_at', 'failed_login_count', 'locked_until'],
   [TABLES.userProfiles]: ['id', 'simple_user_id', 'clerk_id', 'username', 'has_completed_gate', 'created_at'],
   [TABLES.userProgress]: ['id', 'user_id', 'coins', 'total_earned', 'high_score', 'unlocked_themes', 'unlocked_powerups', 'updated_at'],
-  [TABLES.sessions]: ['id', 'user_id', 'token_hash', 'created_at', 'expires_at', 'last_seen_at'],
+  [TABLES.sessions]: ['id', 'user_id', 'token_hash', 'created_at', 'expires_at', 'last_seen_at', 'persistent'],
   [TABLES.loginFailures]: ['id', 'user_id', 'username', 'ip', 'failed_login_count', 'locked_until', 'updated_at'],
   [TABLES.appSecrets]: ['key', 'value', 'expires_at', 'updated_at'],
   [TABLES.claimAttempts]: ['ip', 'attempt_count', 'locked_until', 'updated_at'],

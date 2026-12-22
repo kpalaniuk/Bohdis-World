@@ -6,8 +6,7 @@ import { useGameStore } from '@/stores/gameStore';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadUserProgress, saveUserProgress, createAuthUserId } from '@/lib/syncProgress';
 import confetti from 'canvas-confetti';
-import { getAuthConfig } from '@/lib/simpleAuth';
-import { BohdiClaim } from '@/components/auth/BohdiClaim';
+import { SimpleAuthForm } from '@/components/auth/SimpleAuthForm';
 
 interface GateOverlayProps {
   onUnlock: () => void;
@@ -16,7 +15,7 @@ interface GateOverlayProps {
 type GatePhase = 'jumping' | 'celebrating' | 'login' | 'unlocked';
 
 export function GateOverlay({ onUnlock }: GateOverlayProps) {
-  const { user, isSignedIn, authMethod, signInWithUsername, signUpWithUsername } = useAuth();
+  const { user, isSignedIn, authMethod } = useAuth();
   const { 
     jumpCount, 
     unlockSite, 
@@ -28,23 +27,7 @@ export function GateOverlay({ onUnlock }: GateOverlayProps) {
   const [isChecking, setIsChecking] = useState(true);
   const hasUnlockedRef = useRef(false);
 
-  // Login form state
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [signupCode, setSignupCode] = useState('');
-  const [signupCodeRequired, setSignupCodeRequired] = useState(false);
-  const [bohdiClaimAvailable, setBohdiClaimAvailable] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    getAuthConfig().then(config => {
-      setSignupCodeRequired(config.signupCodeRequired);
-      setBohdiClaimAvailable(config.bohdiClaimAvailable);
-    });
-  }, []);
 
   // Create auth user ID for database operations
   const authUserId = useMemo(() => {
@@ -88,7 +71,8 @@ export function GateOverlay({ onUnlock }: GateOverlayProps) {
     if (jumpCount >= 3 && !hasUnlockedRef.current && phase === 'jumping') {
       hasUnlockedRef.current = true;
       
-      // Celebrate!
+      // Celebrate! (Existing gate flow: jumpCount lives in the game store, so this reacts to it.)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPhase('celebrating');
       
       // Fire confetti
@@ -105,37 +89,6 @@ export function GateOverlay({ onUnlock }: GateOverlayProps) {
       }, 1500);
     }
   }, [jumpCount, phase]);
-
-  // Handle login form submit
-  const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setIsLoading(true);
-
-    try {
-      if (authMode === 'signin') {
-        const result = await signInWithUsername(username, password);
-        if (result.error) {
-          setError(result.error);
-        } else {
-          // Successfully signed in, save gate completion and unlock
-          completeAndUnlock();
-        }
-      } else {
-        const result = await signUpWithUsername(username, password, displayName || undefined, signupCode || undefined);
-        if (result.error) {
-          setError(result.error);
-        } else {
-          // Successfully signed up, save gate completion and unlock
-          completeAndUnlock();
-        }
-      }
-    } catch {
-      setError('Something went wrong');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Handle skip (continue as guest)
   const handleSkip = () => {
@@ -240,130 +193,10 @@ export function GateOverlay({ onUnlock }: GateOverlayProps) {
           {/* Divider */}
           <div className="border-t-4 border-pixel-shadow my-3 md:my-4" />
 
-          {/* Login Form - compact on mobile */}
-          {authMode === 'signin' && (
-            <BohdiClaim
-              available={bohdiClaimAvailable}
-              onClaimed={() => setBohdiClaimAvailable(false)}
-              onSuccess={completeAndUnlock}
-            />
-          )}
-          <form onSubmit={handleAuth} className="space-y-3 md:space-y-4">
-            {/* Username Input */}
-            <div>
-              <label className="block font-lcd text-gray-300 mb-1 md:mb-2 text-xs md:text-sm">
-                USERNAME
-              </label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="pick a username..."
-                className="w-full px-3 py-2 md:px-4 md:py-3 bg-pixel-black border-4 border-pixel-shadow text-white font-lcd text-base md:text-lg focus:border-foamy-green focus:outline-none placeholder:text-gray-500 transition-colors"
-                required
-                minLength={3}
-                maxLength={20}
-                pattern="[a-zA-Z0-9_]+"
-                autoComplete="username"
-              />
-            </div>
-
-            {/* Display Name (signup only) */}
-            {authMode === 'signup' && (
-              <div>
-                <label className="block font-lcd text-gray-300 mb-1 md:mb-2 text-xs md:text-sm">
-                  DISPLAY NAME <span className="text-gray-500">(optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="your character name..."
-                  className="w-full px-3 py-2 md:px-4 md:py-3 bg-pixel-black border-4 border-pixel-shadow text-white font-lcd text-base md:text-lg focus:border-foamy-green focus:outline-none placeholder:text-gray-500 transition-colors"
-                  maxLength={30}
-                />
-              </div>
-            )}
-
-            {/* Password Input */}
-            <div>
-              <label className="block font-lcd text-gray-300 mb-1 md:mb-2 text-xs md:text-sm">
-                PASSWORD
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-3 py-2 md:px-4 md:py-3 bg-pixel-black border-4 border-pixel-shadow text-white font-lcd text-base md:text-lg focus:border-foamy-green focus:outline-none placeholder:text-gray-500 transition-colors"
-                required
-                minLength={authMode === 'signup' ? 6 : 4}
-                autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'}
-              />
-              {authMode === 'signup' && (
-                <p className="mt-1 font-lcd text-gray-500 text-xs">
-                  At least 6 characters
-                </p>
-              )}
-            </div>
-
-            {authMode === 'signup' && signupCodeRequired && (
-              <div>
-                <label className="block font-lcd text-gray-300 mb-1 md:mb-2 text-xs md:text-sm">SIGNUP CODE</label>
-                <input
-                  type="password"
-                  value={signupCode}
-                  onChange={(event) => setSignupCode(event.target.value)}
-                  className="w-full px-3 py-2 md:px-4 md:py-3 bg-pixel-black border-4 border-pixel-shadow text-white font-lcd text-base md:text-lg focus:border-foamy-green focus:outline-none"
-                  required
-                  autoComplete="off"
-                />
-              </div>
-            )}
-
-            {/* Error Message */}
-            {error && (
-              <div className="p-3 bg-red-900/50 border-2 border-red-500 text-red-300 font-lcd text-sm animate-pulse">
-                ⚠ {error}
-              </div>
-            )}
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={`w-full py-3 px-6 font-pixel text-sm border-4 border-pixel-black transition-all duration-100 disabled:opacity-50 disabled:cursor-not-allowed hover:translate-y-[-2px] active:translate-y-[2px] ${
-                authMode === 'signin' 
-                  ? 'bg-foamy-green text-pixel-black hover:bg-[#a8e8ba]'
-                  : 'bg-ocean-blue text-white hover:bg-[#5aa0e9]'
-              }`}
-              style={{ boxShadow: '4px 4px 0px #2d2d2d' }}
-            >
-              {isLoading ? (
-                <span className="animate-pulse">LOADING...</span>
-              ) : (
-                authMode === 'signin' ? 'START GAME' : 'CREATE CHARACTER'
-              )}
-            </button>
-
-            {/* Mode Switch */}
-            <div className="text-center pt-1 md:pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
-                  setError(null);
-                }}
-                className="font-lcd text-gray-400 hover:text-foamy-green transition-colors text-xs md:text-sm"
-              >
-                {authMode === 'signin' ? (
-                  <>New here? <span className="text-foamy-green">Create account in seconds!</span></>
-                ) : (
-                  <>Already have an account? <span className="text-ocean-blue">Sign in</span></>
-                )}
-              </button>
-            </div>
-          </form>
+          {/* Same form as /sign-in: password-manager friendly, show-password, keep-me-signed-in, I'M BOHDI claim */}
+          <div className="flex justify-center">
+            <SimpleAuthForm mode={authMode} onModeChange={setAuthMode} onSuccess={completeAndUnlock} />
+          </div>
 
           {/* Divider */}
           <div className="border-t-2 border-pixel-shadow my-3 md:my-4" />
