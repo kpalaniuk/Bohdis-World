@@ -26,7 +26,6 @@ mkdirSync(join(site, 'src/lib/pixelClock'), { recursive: true });
 const SCRUB = [
   [/[A-Z]:\\\\?Users\\\\?[^\s<"]+/g, 'the kit folder'],
   [/~\/dev\/[^\s<"]+/g, 'the kit folder'],
-  [/\bkpala\b/gi, ''],
 ];
 const who = (html) => html.replace(/<span class="who"[^>]*>(.*?)<\/span>\s*/g, '$1: ');
 const scrub = (text) => SCRUB.reduce((out, [re, rep]) => out.replace(re, rep), text).replace(/\s+/g, ' ').trim();

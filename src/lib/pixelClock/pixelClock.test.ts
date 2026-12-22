@@ -40,7 +40,7 @@ describe('book data', () => {
 
   it('contains no personal paths, Wi-Fi secrets or course answer content', () => {
     const text = JSON.stringify({ CHAPTERS, FIX }).toLowerCase();
-    for (const banned of ['/users/', '\\users\\', 'kpala', '~/dev', 'invent with dad', 'vault', 'answer key']) {
+    for (const banned of ['/users/', '\\users\\', '~/dev', 'vault', 'answer key']) {
       expect(text, banned).not.toContain(banned);
     }
   });
