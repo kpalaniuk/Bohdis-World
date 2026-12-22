@@ -11,7 +11,7 @@ SIGNUP_CODE=<optional: 16+ random characters, e.g. from `openssl rand -base64 12
 
 Never prefix either Supabase variable with `NEXT_PUBLIC_`. The service-role key must not be exposed to browser code.
 
-Run [`migrations/000_full_schema.sql`](../migrations/000_full_schema.sql), followed by [`migrations/001_bohdi_claim.sql`](../migrations/001_bohdi_claim.sql), in the Kanons Supabase SQL editor. They create only `bohdi_*` tables, functions, triggers, constraints, and `idx_bohdi_*` indexes. They enable RLS and apply grants per Bohdi table; they do not alter schema-wide privileges or objects belonging to other apps.
+Run the numbered files in [`migrations/`](../migrations/) in order (`000_full_schema.sql`, `001_bohdi_claim.sql`, `002_elma_levels.sql`, `003_remember_me.sql`, ...) in the Kanons Supabase SQL editor. They create only `bohdi_*` tables, functions, triggers, constraints, and `idx_bohdi_*` indexes. They enable RLS and apply grants per Bohdi table; they do not alter schema-wide privileges or objects belonging to other apps.
 
 ## Set the one-time Bohdi claim answer
 
@@ -58,3 +58,11 @@ The claim works once. If Bohdi's account is ever deleted and he needs to claim a
 ```sql
 DELETE FROM public.bohdi_app_secrets WHERE key IN ('bohdi_claimed_user_id', 'bohdi_claim_token_hash');
 ```
+
+## Signing in (how sessions work)
+
+- Usernames are not case-sensitive. The server trims and lowercases them; the database refuses mixed-case usernames (`003_remember_me.sql`).
+- **Keep me signed in on this device** (ticked by default): a 180-day httpOnly cookie. The server renews it at most once a day while it is used, so an active device stays signed in and an unused one runs out.
+- Unticked: a browser-session cookie backed by a 12-hour server session (renewed hourly while in use).
+- Every session is a hashed row in `bohdi_sessions`. Signing out deletes that row. **Settings → Sign out on all my devices** deletes all of the player's rows. An admin can do the same from **Admin → SIGN OUT EVERYWHERE**, and a password reset also ends every session.
+- Lockout (5 tries per username + IP, then 5 minutes), the CSRF check, and scrypt hashing are unchanged.

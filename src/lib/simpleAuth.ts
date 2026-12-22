@@ -1,3 +1,5 @@
+import { AUTH_MESSAGES } from './authMessages';
+
 export type UserRole = 'user' | 'admin' | 'superuser';
 
 export interface SimpleUser {
@@ -20,10 +22,10 @@ async function request<T>(url: string, init?: RequestInit): Promise<{ data: T | 
   try {
     const response = await fetch(url, { ...init, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...init?.headers } });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) return { data: null, error: data.error || 'Something went wrong' };
+    if (!response.ok) return { data: null, error: data.error || AUTH_MESSAGES.generic };
     return { data, error: null };
   } catch {
-    return { data: null, error: 'Something went wrong' };
+    return { data: null, error: AUTH_MESSAGES.network };
   }
 }
 
@@ -32,8 +34,8 @@ export function isAdmin(user: SimpleUser | null): boolean {
 }
 export function isSuperuser(user: SimpleUser | null): boolean { return user?.role === 'superuser'; }
 
-export async function signUpSimple(username: string, password: string, displayName?: string, code?: string) {
-  const result = await request<{ user: SimpleUser }>('/api/auth/signup', { method: 'POST', body: JSON.stringify({ username, password, displayName, code }) });
+export async function signUpSimple(username: string, password: string, displayName?: string, code?: string, remember = false) {
+  const result = await request<{ user: SimpleUser }>('/api/auth/signup', { method: 'POST', body: JSON.stringify({ username, password, displayName, code, remember }) });
   return { user: result.data?.user || null, error: result.error };
 }
 export interface AuthConfig {
@@ -53,21 +55,23 @@ export async function verifyBohdiAnswer(answer: string) {
   });
   return { ok: Boolean(result.data?.ok), error: result.error };
 }
-export async function claimBohdiAccount(username: string, password: string, displayName?: string) {
+export async function claimBohdiAccount(username: string, password: string, displayName?: string, remember = true) {
   const result = await request<{ user: SimpleUser }>('/api/auth/bohdi/claim', {
     method: 'POST',
-    body: JSON.stringify({ username, password, displayName }),
+    body: JSON.stringify({ username, password, displayName, remember }),
   });
   return { user: result.data?.user || null, error: result.error };
 }
-export async function signInSimple(username: string, password: string) {
-  const result = await request<{ user: SimpleUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+export async function signInSimple(username: string, password: string, remember = false) {
+  const result = await request<{ user: SimpleUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password, remember }) });
   return { user: result.data?.user || null, error: result.error };
 }
 export async function getCurrentUser(): Promise<SimpleUser | null> {
   return (await request<{ user: SimpleUser | null }>('/api/auth/me')).data?.user || null;
 }
-export async function signOutSimple(): Promise<void> { await request('/api/auth/logout', { method: 'POST' }); }
+export async function signOutSimple(everywhere = false): Promise<void> {
+  await request('/api/auth/logout', { method: 'POST', body: JSON.stringify({ everywhere }) });
+}
 export async function getSimpleUserProfile(_userId: string) {
   return (await request<{ profile: unknown }>('/api/progress')).data?.profile || null;
 }
@@ -103,6 +107,10 @@ export async function changePassword(_userId: string, currentPassword: string, n
 export async function unlockItemForUser(_adminUser: SimpleUser, targetUserId: string, itemType: 'theme' | 'powerup', itemId: string) {
   const result = await request<{ success: boolean }>('/api/admin/unlock-item', { method: 'POST', body: JSON.stringify({ targetUserId, itemType, itemId }) });
   return { success: !!result.data?.success, error: result.error };
+}
+export async function revokeUserSessions(targetUserId: string) {
+  const result = await request<{ success: boolean; revoked: number }>('/api/admin/revoke-sessions', { method: 'POST', body: JSON.stringify({ targetUserId }) });
+  return { success: !!result.data?.success, revoked: result.data?.revoked ?? 0, error: result.error };
 }
 export async function deleteUser(_adminUser: SimpleUser, targetUserId: string) {
   const result = await request<{ success: boolean }>('/api/admin/delete-user', { method: 'DELETE', body: JSON.stringify({ targetUserId }) });

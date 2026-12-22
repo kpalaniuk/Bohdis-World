@@ -9,7 +9,8 @@ import {
   readRequestCookie,
 } from '@/lib/server/bohdiClaim';
 import { getDb } from '@/lib/server/db';
-import { cleanUsername, jsonError, readJson, validDisplayName } from '@/lib/server/http';
+import { AUTH_MESSAGES } from '@/lib/authMessages';
+import { cleanUsername, jsonError, readJson, validDisplayName, wantsRemember } from '@/lib/server/http';
 import { constantTimeSecretEqual } from '@/lib/server/passwords';
 import { createSession, setSessionCookie } from '@/lib/server/session';
 import { TABLES } from '@/lib/server/tables';
@@ -47,12 +48,12 @@ export async function POST(request: Request) {
   const username = cleanUsername(body?.username);
   const password = body?.password;
   const requestedDisplayName = body?.displayName;
-  if (!username) return jsonError('Username must be 3–20 characters using letters, numbers, or underscores', 400);
+  if (!username) return jsonError(AUTH_MESSAGES.usernameRules, 400);
   if (typeof password !== 'string' || password.length < 6 || password.length > 200) {
-    return jsonError('Password must be at least 6 characters', 400);
+    return jsonError(AUTH_MESSAGES.passwordShort, 400);
   }
   if (requestedDisplayName !== undefined && !validDisplayName(requestedDisplayName)) {
-    return jsonError('Display name must be 1–30 characters', 400);
+    return jsonError(AUTH_MESSAGES.displayName, 400);
   }
 
   const result = await createUserAccount(
@@ -60,7 +61,9 @@ export async function POST(request: Request) {
     password,
     typeof requestedDisplayName === 'string' ? requestedDisplayName.trim() : 'Bohdi',
   );
-  if (!result.account) return jsonError(result.error, result.usernameTaken ? 409 : 400);
+  if (!result.account) {
+    return jsonError(result.usernameTaken ? AUTH_MESSAGES.usernameTaken : result.error, result.usernameTaken ? 409 : 400);
+  }
 
   const { user } = result.account;
   const { data: marker, error: markerError } = await db.from(TABLES.appSecrets).upsert({
@@ -77,9 +80,11 @@ export async function POST(request: Request) {
   }
 
   await db.from(TABLES.appSecrets).delete().eq('key', CLAIM_TOKEN_KEY);
-  const sessionToken = await createSession(user.id);
+  // Bohdi claims on his own device, so keep him signed in unless the form says otherwise.
+  const remember = body?.remember === undefined ? true : wantsRemember(body);
+  const sessionToken = await createSession(user.id, remember);
   const response = NextResponse.json({ user }, { status: 201 });
   clearClaimCookie(response);
-  setSessionCookie(response, sessionToken);
+  setSessionCookie(response, sessionToken, remember);
   return response;
 }

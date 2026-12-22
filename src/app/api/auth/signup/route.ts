@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createUserAccount } from '@/lib/server/accounts';
-import { cleanUsername, jsonError, readJson, validDisplayName } from '@/lib/server/http';
+import { AUTH_MESSAGES } from '@/lib/authMessages';
+import { cleanUsername, jsonError, readJson, validDisplayName, wantsRemember } from '@/lib/server/http';
 import { constantTimeSecretEqual } from '@/lib/server/passwords';
 import { createSession, setSessionCookie } from '@/lib/server/session';
 
@@ -13,15 +14,15 @@ export async function POST(request: Request) {
   const password = body?.password;
   const requestedDisplayName = body?.displayName;
   const signupCode = process.env.SIGNUP_CODE;
-  if (!username) return jsonError('Username must be 3–20 characters using letters, numbers, or underscores', 400);
+  if (!username) return jsonError(AUTH_MESSAGES.usernameRules, 400);
   if (typeof password !== 'string' || password.length < 6 || password.length > 200) {
-    return jsonError('Password must be at least 6 characters', 400);
+    return jsonError(AUTH_MESSAGES.passwordShort, 400);
   }
   if (requestedDisplayName !== undefined && !validDisplayName(requestedDisplayName)) {
-    return jsonError('Display name must be 1–30 characters', 400);
+    return jsonError(AUTH_MESSAGES.displayName, 400);
   }
   if (signupCode && (typeof body?.code !== 'string' || !constantTimeSecretEqual(body.code, signupCode))) {
-    return jsonError('Invalid signup code', 403);
+    return jsonError(AUTH_MESSAGES.signupCode, 403);
   }
 
   const result = await createUserAccount(
@@ -29,11 +30,12 @@ export async function POST(request: Request) {
     password,
     typeof requestedDisplayName === 'string' ? requestedDisplayName.trim() : username,
   );
-  if (!result.account) return jsonError(result.error, 400);
+  if (!result.account) return jsonError(result.usernameTaken ? AUTH_MESSAGES.usernameTaken : result.error, 400);
   const { user } = result.account;
 
-  const token = await createSession(user.id);
+  const remember = wantsRemember(body);
+  const token = await createSession(user.id, remember);
   const response = NextResponse.json({ user }, { status: 201 });
-  setSessionCookie(response, token);
+  setSessionCookie(response, token, remember);
   return response;
 }

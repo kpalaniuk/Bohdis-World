@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { AUTH_MESSAGES, friendlyAuthError, normalizeUsername } from '@/lib/authMessages';
 import { getAuthConfig } from '@/lib/simpleAuth';
 import { BohdiClaim } from './BohdiClaim';
+import { PasswordInput, RememberMe } from './PasswordInput';
 
 interface SimpleAuthFormProps {
   mode: 'signin' | 'signup';
@@ -18,8 +20,10 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [signupCode, setSignupCode] = useState('');
+  const [remember, setRemember] = useState(true);
   const [signupCodeRequired, setSignupCodeRequired] = useState(false);
   const [bohdiClaimAvailable, setBohdiClaimAvailable] = useState(false);
+  const [claimOpen, setClaimOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -33,26 +37,29 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    // Usernames are not case-sensitive: "Bohdi" and "bohdi" are the same player.
+    const cleanName = normalizeUsername(username);
+    if (!cleanName) {
+      setError(mode === 'signin' ? AUTH_MESSAGES.badLogin : AUTH_MESSAGES.usernameRules);
+      return;
+    }
+    if (mode === 'signup' && password.length < 6) {
+      setError(AUTH_MESSAGES.passwordShort);
+      return;
+    }
     setIsLoading(true);
 
     try {
-      if (mode === 'signin') {
-        const result = await signInWithUsername(username, password);
-        if (result.error) {
-          setError(result.error);
-        } else {
-          onSuccess?.();
-        }
+      const result = mode === 'signin'
+        ? await signInWithUsername(cleanName, password, remember)
+        : await signUpWithUsername(cleanName, password, displayName || undefined, signupCode || undefined, remember);
+      if (result.error) {
+        setError(friendlyAuthError(result.error));
       } else {
-        const result = await signUpWithUsername(username, password, displayName || undefined, signupCode || undefined);
-        if (result.error) {
-          setError(result.error);
-        } else {
-          onSuccess?.();
-        }
+        onSuccess?.();
       }
     } catch {
-      setError('Something went wrong');
+      setError(AUTH_MESSAGES.generic);
     } finally {
       setIsLoading(false);
     }
@@ -77,22 +84,37 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
     hover:translate-y-[-2px] active:translate-y-[2px]
   `;
 
+  const formName = mode === 'signin' ? 'login' : 'signup';
+
   return (
     <div className="w-full max-w-sm">
       {mode === 'signin' && (
         <BohdiClaim
           available={bohdiClaimAvailable}
-          onClaimed={() => setBohdiClaimAvailable(false)}
+          onClaimed={() => { setBohdiClaimAvailable(false); setClaimOpen(false); }}
           onSuccess={onSuccess}
+          onActiveChange={setClaimOpen}
         />
       )}
-      <form onSubmit={handleSubmit} className="space-y-4 w-full">
+      {!(mode === 'signin' && claimOpen) && (<>
+      {/* A real <form> with name/id/autocomplete so Chrome, Safari and Bitwarden offer to save and fill. */}
+      <form
+        id={`${formName}-form`}
+        name={formName}
+        method="post"
+        action={mode === 'signin' ? '/sign-in' : '/sign-up'}
+        onSubmit={handleSubmit}
+        className="space-y-4 w-full"
+        noValidate
+      >
       {/* Username Input */}
       <div>
-        <label className="block font-lcd text-gray-300 mb-2 text-sm">
+        <label htmlFor={`${formName}-username`} className="block font-lcd text-gray-300 mb-2 text-sm">
           USERNAME
         </label>
         <input
+          id={`${formName}-username`}
+          name="username"
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
@@ -101,67 +123,69 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
           required
           minLength={3}
           maxLength={20}
-          pattern="[a-zA-Z0-9_]+"
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          inputMode="text"
         />
+        <p className="mt-1 font-lcd text-gray-500 text-xs">Capital letters don&apos;t matter.</p>
       </div>
 
       {/* Display Name (signup only) */}
       {mode === 'signup' && (
         <div>
-          <label className="block font-lcd text-gray-300 mb-2 text-sm">
+          <label htmlFor="signup-display-name" className="block font-lcd text-gray-300 mb-2 text-sm">
             DISPLAY NAME <span className="text-gray-500">(optional)</span>
           </label>
           <input
+            id="signup-display-name"
+            name="nickname"
             type="text"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="your character name..."
             className={inputClasses}
             maxLength={30}
+            autoComplete="nickname"
           />
         </div>
       )}
 
-      {/* Password Input */}
-      <div>
-        <label className="block font-lcd text-gray-300 mb-2 text-sm">
-          PASSWORD
-        </label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-          className={inputClasses}
-          required
-          minLength={mode === 'signup' ? 6 : 4}
-          autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-        />
-        {mode === 'signup' && (
-          <p className="mt-1 font-lcd text-gray-500 text-xs">
-            At least 6 characters
-          </p>
-        )}
-      </div>
+      <PasswordInput
+        name={mode === 'signin' ? 'password' : 'new-password'}
+        label="PASSWORD"
+        value={password}
+        onChange={setPassword}
+        autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+        className={inputClasses}
+        minLength={mode === 'signup' ? 6 : undefined}
+        hint={mode === 'signup' ? 'At least 6 characters' : undefined}
+      />
 
       {mode === 'signup' && signupCodeRequired && (
         <div>
-          <label className="block font-lcd text-gray-300 mb-2 text-sm">SIGNUP CODE</label>
+          <label htmlFor="signup-code" className="block font-lcd text-gray-300 mb-2 text-sm">SIGNUP CODE</label>
           <input
+            id="signup-code"
+            name="signup-code"
             type="password"
             value={signupCode}
             onChange={(event) => setSignupCode(event.target.value)}
             className={inputClasses}
             required
             autoComplete="off"
+            data-bwignore
+            data-lpignore="true"
           />
         </div>
       )}
 
+      <RememberMe checked={remember} onChange={setRemember} />
+
       {/* Error Message */}
       {error && (
-        <div className="p-3 bg-red-900/50 border-2 border-red-500 text-red-300 font-lcd text-sm animate-pulse">
+        <div role="alert" className="p-3 bg-red-900/50 border-2 border-red-500 text-red-300 font-lcd text-base">
           ⚠ {error}
         </div>
       )}
@@ -188,7 +212,7 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
       <div className="text-center pt-2">
         <button
           type="button"
-          onClick={() => onModeChange?.(mode === 'signin' ? 'signup' : 'signin')}
+          onClick={() => { setError(null); onModeChange?.(mode === 'signin' ? 'signup' : 'signin'); }}
           className="font-lcd text-gray-400 hover:text-foamy-green transition-colors text-sm"
         >
           {mode === 'signin' ? (
@@ -199,6 +223,7 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
         </button>
       </div>
       </form>
+      </>)}
     </div>
   );
 }
