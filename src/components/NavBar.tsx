@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Calculator, Brain, Menu, X, Gamepad2, Shield, LucideIcon } from 'lucide-react';
+import { Home, Calculator, Brain, Menu, X, Gamepad2, Shield, Clock, LucideIcon } from 'lucide-react';
 import { CoinDisplay } from './ui/CoinDisplay';
 import { UserButton } from './auth/UserButton';
 import { useGameStore } from '@/stores/gameStore';
@@ -21,6 +21,7 @@ const navLinks: NavLink[] = [
   { href: '/calculator', label: 'Calc', icon: Calculator },
   { href: '/math', label: 'Math', icon: Brain },
   { href: '/game', label: 'Game', icon: Gamepad2 },
+  { href: '/pixel-clock', label: 'Clock', icon: Clock },
 ];
 
 export function NavBar() {
@@ -53,7 +54,7 @@ export function NavBar() {
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-2">
             {allNavLinks.map(({ href, label, icon: Icon, disabled }) => {
-              const isActive = pathname === href;
+              const isActive = href === '/' ? pathname === href : pathname === href || pathname.startsWith(href + '/');
               
               if (disabled) {
                 return (
@@ -131,7 +132,7 @@ export function NavBar() {
         <div className="md:hidden bg-pixel-black border-t-4 border-pixel-shadow">
           <div className="px-4 py-4 space-y-2">
             {allNavLinks.map(({ href, label, icon: Icon, disabled }) => {
-              const isActive = pathname === href;
+              const isActive = href === '/' ? pathname === href : pathname === href || pathname.startsWith(href + '/');
               
               if (disabled) {
                 return (

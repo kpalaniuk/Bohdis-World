@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "pixel-clock:sync": "node scripts/pixel-clock/copy-firmware.mjs && node scripts/pixel-clock/extract-book.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.36.5",
@@ -22,6 +24,7 @@
     "zustand": "^5.0.9"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^20",
