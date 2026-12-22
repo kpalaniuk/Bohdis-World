@@ -1,0 +1,766 @@
+{
+ "chapters": [
+  {
+   "key": "print",
+   "title": "PRINT IT",
+   "color": "#FF7A00",
+   "blurb": "Print the deck, box and lid on Dingus, then melt in the brass inserts.",
+   "items": [
+    {
+     "id": "print-print2",
+     "label": "PRINT IT",
+     "title": "LOAD PETG + OPEN THE FILES",
+     "who": "",
+     "need": [],
+     "do": [
+      "Put the PETG spool on Dingus's spool holder.",
+      "Find the loose end. Dad snips it at a slant, so it has a point.",
+      "On Dingus's screen, open <b>Filament</b>. If old filament is loaded, press <b>Unload</b> first and wait.",
+      "Press <b>Load</b>. Push the PETG end into the feeder until the gears grab it.",
+      "Wait until a little blob of the new colour comes out of the nozzle. Don't touch the blob: it's hot.",
+      "Set the filament type to <b>PETG</b> on the screen.",
+      "Open <b>Bambu Studio</b> on LEAFY.",
+      "Printer: <b>Bambu Lab A1, 0.4 nozzle</b>. Plate: <b>Textured PEI Plate</b>."
+     ],
+     "check": [
+      "Plate washed and dry (no fingerprints)",
+      "Plate sitting flat on Dingus's bed",
+      "PETG loaded, type set to PETG",
+      "Nothing on the bed, nothing near the moving parts"
+     ],
+     "stuck": "",
+     "note": "Dingus is a Bambu Lab A1. LEAFY is the computer that talks to it.",
+     "img": null
+    },
+    {
+     "id": "print-print4",
+     "label": "PRINT IT",
+     "title": "PRESS PRINT!",
+     "who": "",
+     "need": [],
+     "do": [
+      "BOHDI: Press <b>Slice plate</b>. Read the time: about 1 h 34 m for the deck.",
+      "BOHDI: Press <b>Print plate</b>. Choose <b>Dingus</b>. Press <b>Send</b>.",
+      "Dingus heats up, checks its bed and wipes the nozzle. It can take a few minutes before plastic comes out.",
+      "TOGETHER: <b>Watch the first layer.</b> It's the most important one.",
+      "Wait until the bed is cool (about 10 min). PETG lets go much easier when cool.",
+      "TOGETHER: Lift the plate off. Bend it gently and the part pops free.",
+      "DAD: Peel the brim off the box. Snip stubborn bits with flush cutters, cutting away from your hand.",
+      "Put the plate back. Start the next part."
+     ],
+     "check": [
+      "The BUTTONS board sits on its 4 pegs.",
+      "The CLOCK board sits on its 2 rails.",
+      "The Portal fits between its 2 long rails.",
+      "The deck's 4 tongues slide down the 4 grooves in the box walls without forcing."
+     ],
+     "stuck": "",
+     "note": "This is Bohdi's button.",
+     "img": null
+    },
+    {
+     "id": "print-inserts",
+     "label": "PRINT IT",
+     "title": "HEAT-SET INSERTS",
+     "who": "",
+     "need": [],
+     "do": [
+      "DAD: Swap the iron to the <b>C245 insert tip</b> (iron OFF and cool when you swap). Set <b>245 °C</b>.",
+      "Box standing on its face, rim up, on the towel.",
+      "BOHDI + DAD GUIDES: Set an insert on a hole, straight. Touch the tip into it.",
+      "Let the heat pull it in. Push gently, straight down. Don't rush.",
+      "Stop when it's <b>flush</b> (level with the top). Lift the iron straight up.",
+      "Press a flat metal thing (like a wrench) on it for 5 seconds while it sets.",
+      "Repeat for all 4. Wait 2 minutes before touching."
+     ],
+     "check": [
+      "All 4 inserts are flush and straight.",
+      "After it cooled, a lid screw turns in smoothly. Then take it out again."
+     ],
+     "stuck": "",
+     "note": "Melt 4 brass threads into the box so the lid screws hold forever.",
+     "img": "/pixel-clock/book/print-inserts.webp"
+    }
+   ]
+  },
+  {
+   "key": "solder",
+   "title": "SOLDER IT",
+   "color": "#D01012",
+   "blurb": "Three small solder jobs and the no-solder prep jobs.",
+   "items": [
+    {
+     "id": "solder-solder1",
+     "label": "SOLDER IT",
+     "title": "SOLDER IT",
+     "who": "",
+     "need": [],
+     "do": [
+      "<b>Dad is next to you every time the iron is on.</b> No solo soldering.",
+      "<b>Safety glasses on.</b> Hot flux can spit, and snipped pins fly.",
+      "<b>The iron lives in its stand.</b> Never put it on the table. Never hand it over: put it in the stand, the other person picks it up.",
+      "<b>Hold the iron like a pencil</b>, by the grip. The metal part is hot all the way up.",
+      "<b>Fan on or window open.</b> Let the smoke blow away from your face.",
+      "<b>This solder has lead in it.</b> No food or drinks at the bench. Wash your hands with soap when you finish.",
+      "<b>Boards don't get held in fingers</b> while you solder. Use tape, a helping hand or the towel.",
+      "<b>Done? Iron off.</b> Put it back in the stand and let it cool."
+     ],
+     "check": [
+      "Old towel or heat mat on the table",
+      "Iron stand on your writing-hand side",
+      "Fan blowing the smoke sideways, away from faces",
+      "Safety glasses on, both of you",
+      "Solder, flux, tweezers and cutters within reach",
+      "Board taped down so it can't slide",
+      "Dad sitting right next to you",
+      "No food or drinks on the bench"
+     ],
+     "stuck": "",
+     "note": "Soldering school. Read this whole page with Dad first.",
+     "img": null
+    },
+    {
+     "id": "solder-solder2",
+     "label": "SOLDER IT",
+     "title": "HOW TO MAKE A GOOD JOINT",
+     "who": "",
+     "need": [],
+     "do": [
+      "Touch the tip so it heats the <b>pad AND the pin together</b>. Count 1, 2.",
+      "Feed solder into the joint, on the other side from the iron. The hot metal melts it.",
+      "When it has flowed around, pull the solder away.",
+      "Then pull the iron away. Don't move the board for 3 seconds while it freezes."
+     ],
+     "check": [],
+     "stuck": "",
+     "note": "Heat the metal, not the solder.",
+     "img": "/pixel-clock/book/solder-solder2.webp"
+    },
+    {
+     "id": "solder-job1",
+     "label": "SOLDER IT",
+     "title": "JOB 1 · THE E JUMPER",
+     "who": "",
+     "need": [],
+     "do": [
+      "Find 3 tiny gold pads printed <b>8</b>, <b>E</b>, <b>16</b>.",
+      "Tiny dab of flux on the 8 and E pads.",
+      "Tin the tip with a little solder.",
+      "Touch the tip across E and 8 and feed a little solder until one blob joins them.",
+      "<b>16 stays bare.</b> Never join all three."
+     ],
+     "check": [
+      "One shiny blob joins the E pad to the 8 pad.",
+      "The 16 pad has no solder touching E."
+     ],
+     "stuck": "",
+     "note": "Without it, the bottom half of the screen copies the top half.",
+     "img": "/pixel-clock/book/solder-job1.webp"
+    },
+    {
+     "id": "solder-job2",
+     "label": "SOLDER IT",
+     "title": "JOB 2 · THE PORTAL HEADER",
+     "who": "",
+     "need": [],
+     "do": [
+      "Find the row of holes along one long edge of the Portal. Read the tiny words. Find <b>A1 A2 A3 A4 3V GND</b>.",
+      "Push the 6-pin header in from the <b>top side</b> (the side with the ribbon socket), black plastic on top.",
+      "Flip the board over. Tape it so the header can't fall out.",
+      "Solder <b>one end pin first</b>. Check the header is straight. Not straight? Reheat that one pin and nudge it.",
+      "Solder the other 5 pins. Make volcanoes!",
+      "DAD: Snip the pin tails underneath short with flush cutters, glasses on. The Portal must lie flat on its rails."
+     ],
+     "check": [
+      "6 shiny volcanoes.",
+      "No bridges between neighbours.",
+      "Header is straight up.",
+      "Tails snipped short."
+     ],
+     "stuck": "",
+     "note": "6 pins for the sound wires. 6 joints.",
+     "img": "/pixel-clock/book/solder-job2.webp"
+    },
+    {
+     "id": "solder-job3",
+     "label": "SOLDER IT",
+     "title": "JOB 3 · THE AMP",
+     "who": "",
+     "need": [],
+     "do": [
+      "Push the 7-pin header up through the row of 7 holes from underneath, so the <b>long pins point up</b> and the black plastic sits on top.",
+      "Flip it, tape it, solder one end pin, check it's straight, then the rest.",
+      "DAD: Snip all tails short underneath. The amp will lie flat on a foam square."
+     ],
+     "check": [
+      "7 volcanoes, no bridges.",
+      "The header sticks straight up."
+     ],
+     "stuck": "",
+     "note": "7 header pins. 7 joints. The speaker terminal comes already soldered.",
+     "img": "/pixel-clock/book/solder-job3.webp"
+    },
+    {
+     "id": "solder-prep",
+     "label": "SOLDER IT",
+     "title": "PREP JOBS (NO SOLDER)",
+     "who": "",
+     "need": [],
+     "do": [],
+     "check": [
+      "Both dots off",
+      "Battery in, + side out",
+      "2 wire ends stripped and twisted",
+      "Vin wire ready, flagged",
+      "Every board has a name flag",
+      "Every wire has a flag",
+      "I found 0 and 1",
+      "I found pair 1 and pair 2"
+     ],
+     "stuck": "",
+     "note": "Do these before the build. Tick each one.",
+     "img": null
+    }
+   ]
+  },
+  {
+   "key": "build",
+   "title": "BUILD IT",
+   "color": "#E0A800",
+   "blurb": "The 20 build steps, from dark window to IT'S ALIVE!",
+   "items": [
+    {
+     "id": "build-01",
+     "label": "STEP 1",
+     "title": "Dark window in",
+     "who": "BOHDI",
+     "need": [
+      "×1 dark window"
+     ],
+     "do": [
+      "Put the box on the towel, open back UP.",
+      "Peel the film off <b>both sides</b> of the dark square. Start at a corner with a fingernail.",
+      "Lower it into the box. It drops into the pocket on the front lip and lies flat."
+     ],
+     "check": [
+      "No film left on either side.",
+      "It lies flat in its pocket."
+     ],
+     "stuck": "Too big for the pocket? Dad files the edges. It should be about 164 mm square.",
+     "note": "",
+     "img": "/pixel-clock/book/step-01.webp"
+    },
+    {
+     "id": "build-02",
+     "label": "STEP 2",
+     "title": "Plug in the screen",
+     "who": "BOHDI",
+     "need": [
+      "×1 screen + ribbon + power cable"
+     ],
+     "do": [
+      "Lay the screen face DOWN on the towel. The white arrows on its back point <b>up and right</b>.",
+      "Find the 2 sockets with 2 rows of 8 pins. Push the ribbon into the <b>LEFT</b> one (often marked <b>IN</b>). The bump on the plug fits the slot in the socket.",
+      "Push the power cable's white plug into the white power socket until it clicks."
+     ],
+     "check": [
+      "Ribbon in the LEFT socket, pushed all the way.",
+      "Power plug clicked in."
+     ],
+     "stuck": "",
+     "note": "The ribbon has a plug at each end. Either end can go in the screen.",
+     "img": "/pixel-clock/book/step-02.webp"
+    },
+    {
+     "id": "build-03",
+     "label": "STEP 3",
+     "title": "Screen into the box",
+     "who": "TOGETHER",
+     "need": [],
+     "do": [
+      "Hold the screen with two hands, face down. Let the cables hang out of the back.",
+      "Turn it so the arrows point <b>toward the button holes</b> (up).",
+      "Lower it onto the dark window. Press each corner gently."
+     ],
+     "check": [
+      "Arrows point to the button-hole wall.",
+      "Screen lies flat. Cables come out the back."
+     ],
+     "stuck": "The picture will be upside down if the arrows face the wrong way. Check now, it's easy to fix.",
+     "note": "",
+     "img": "/pixel-clock/book/step-03.webp"
+    },
+    {
+     "id": "build-04",
+     "label": "STEP 4",
+     "title": "Deck in",
+     "who": "TOGETHER",
+     "need": [
+      "×1 deck"
+     ],
+     "do": [
+      "Thread the ribbon's free plug up through the <b>long slot on the left</b> of the deck.",
+      "Thread the red and black power wires up through the <b>square hole</b> right of the middle.",
+      "Line up the 4 tongues with the 4 grooves in the walls. <b>It only fits one way</b>: 3 tongues on the side walls, 1 on the bottom wall.",
+      "Slide it straight down until it stops on the groove floors."
+     ],
+     "check": [
+      "Deck sits flat on all 4 posts.",
+      "Ribbon and power wires come up through their holes, not squashed under the deck."
+     ],
+     "stuck": "Deck won't go down? Something under it is taller than 2.5 mm, or the tongues are tight. See FIX IT page 45.",
+     "note": "",
+     "img": "/pixel-clock/book/step-04.webp"
+    },
+    {
+     "id": "build-05",
+     "label": "STEP 5",
+     "title": "Power wires onto the Portal",
+     "who": "BOHDI + DAD GUIDES",
+     "need": [
+      "×1 Portal",
+      "×1 Vin wire"
+     ],
+     "do": [
+      "Turn the Portal upside down. Find the screws in the 2 posts marked <b>+5V</b> and <b>GND</b>.",
+      "Loosen the <b>+5V</b> screw 2 turns. Slide the <b>red</b> fork under it. Add the stripped end of the <b>Vin</b> wire. Tighten.",
+      "Loosen the <b>GND</b> screw. Slide the <b>black</b> fork under it. Tighten."
+     ],
+     "check": [
+      "Red + Vin on +5V. Black on GND.",
+      "Tug test: nothing moves."
+     ],
+     "stuck": "",
+     "note": "Dad check: red on +5V. Backwards can damage the screen. (A spare 2nd white plug? Tuck it aside.)",
+     "img": "/pixel-clock/book/step-05.webp"
+    },
+    {
+     "id": "build-06",
+     "label": "STEP 6",
+     "title": "Ribbon + first cable into the Portal",
+     "who": "BOHDI",
+     "need": [
+      "×1 long cable"
+     ],
+     "do": [
+      "Push the ribbon's free plug into the Portal's <b>ribbon socket</b> (2 rows of 8 pins, on top). The bump fits the slot.",
+      "Push a <b>long</b> STEMMA cable into the Portal's tiny white socket on its edge until it clicks."
+     ],
+     "check": [
+      "Ribbon pushed all the way in.",
+      "Long cable clicked into the Portal."
+     ],
+     "stuck": "",
+     "note": "",
+     "img": "/pixel-clock/book/step-06.webp"
+    },
+    {
+     "id": "build-07",
+     "label": "STEP 7",
+     "title": "Portal onto the deck",
+     "who": "BOHDI",
+     "need": [
+      "1 bit thin double-sided tape"
+     ],
+     "do": [
+      "Turn the Portal right side up. Lay it <b>between its 2 long rails</b>, USB-C port toward the <b>bottom wall</b>.",
+      "A small piece of thin double-sided tape stops it wandering. <b>No foam</b> here: it would lift it too high.",
+      "Fold any extra ribbon flat, like a Z."
+     ],
+     "check": [
+      "Portal lies flat between the rails.",
+      "USB-C points at the bottom wall."
+     ],
+     "stuck": "The USB-C plug will need room later. If it's tight in step 18, slide the Portal up to 6 mm toward the top.",
+     "note": "",
+     "img": "/pixel-clock/book/step-07.webp"
+    },
+    {
+     "id": "build-08",
+     "label": "STEP 8",
+     "title": "BUTTONS on its pegs",
+     "who": "BOHDI",
+     "need": [
+      "×1 BUTTONS",
+      "×1 long cable"
+     ],
+     "do": [
+      "Its 2 STEMMA sockets are on the <b>underside</b>. Plug them in first: the Portal's cable into one, a new long cable into the other.",
+      "Turn it so the 8 white sockets face UP. Press its 4 holes onto the 4 pegs.",
+      "The Portal's cable runs along the right wall. The new cable goes down the left wall."
+     ],
+     "check": [
+      "BUTTONS sits on all 4 pegs.",
+      "Both cables clicked in underneath."
+     ],
+     "stuck": "",
+     "note": "PIXEL LAB Mission 5: Talking Wires: how 6 boards share 4 wires (page 21)",
+     "img": "/pixel-clock/book/step-08.webp"
+    },
+    {
+     "id": "build-09",
+     "label": "STEP 9",
+     "title": "CLOCK on its rails",
+     "who": "BOHDI",
+     "need": [
+      "×1 CLOCK",
+      "×1 short cable"
+     ],
+     "do": [
+      "Plug the long cable from BUTTONS into either CLOCK socket.",
+      "Plug a <b>short</b> cable into CLOCK's other socket.",
+      "Set CLOCK on its 2 short rails, <b>battery side down</b> (the battery sits between the rails)."
+     ],
+     "check": [
+      "CLOCK rests on both rails.",
+      "Two cables clicked in."
+     ],
+     "stuck": "",
+     "note": "",
+     "img": "/pixel-clock/book/step-09.webp"
+    },
+    {
+     "id": "build-10",
+     "label": "STEP 10",
+     "title": "SPLITTER",
+     "who": "BOHDI",
+     "need": [
+      "×1 SPLITTER",
+      "×2 long cable",
+      "×1 foam square"
+     ],
+     "do": [
+      "CLOCK's short cable goes into the SPLITTER socket on its <b>short end</b> (the input).",
+      "A long cable into socket <b>0</b>. Flag it \"P1\".",
+      "A long cable into socket <b>1</b>. Flag it \"P2\".",
+      "Foam square underneath. Stick it on the deck, as in the picture."
+     ],
+     "check": [
+      "Input, 0 and 1 are plugged. The other two stay empty.",
+      "Stuck down."
+     ],
+     "stuck": "",
+     "note": "The long cables go down through the deck's corner holes to the ports.",
+     "img": "/pixel-clock/book/step-10.webp"
+    },
+    {
+     "id": "build-11",
+     "label": "STEP 11",
+     "title": "PORT boards on their shelves",
+     "who": "TOGETHER",
+     "need": [
+      "×2 PORT board",
+      "×2 foam square"
+     ],
+     "do": [
+      "Each PORT board has 2 STEMMA sockets. Plug the \"P1\" cable into PORT 1's socket <b>nearer the screen</b>. (The socket nearer the lid can't be used: no room.)",
+      "Foam square on the shelf under slot 1. Gold edge points OUT through the slot.",
+      "Press the board's holes onto the shelf's little pins.",
+      "Same for PORT 2 on the other side, with \"P2\"."
+     ],
+     "check": [
+      "From outside, I see each gold edge in its slot.",
+      "A controller plug slides on and off from outside."
+     ],
+     "stuck": "Plug won't go through the slot? FIX IT page 45 (file the slot).",
+     "note": "PIXEL LAB Mission 9: Game Controllers: a controller is a row of bits (page 33)",
+     "img": "/pixel-clock/book/step-11.webp"
+    },
+    {
+     "id": "build-12",
+     "label": "STEP 12",
+     "title": "Big arcade buttons",
+     "who": "TOGETHER",
+     "need": [
+      "×2 arcade button",
+      "×4 button wire"
+     ],
+     "do": [
+      "Unscrew the big nut from button 1. Push the button into hole 1 from <b>outside</b>. (Seen from the front, button 1 is on the left.)",
+      "From inside, screw the nut back on. Finger-tight.",
+      "Push the \"1 PRESS\" clips onto the 2 switch tabs, \"1 LIGHT\" onto the 2 light tabs. Plug them into pair 1 on BUTTONS: PRESS into the switch socket, LIGHT into the LED socket.",
+      "Same for button 2 into hole 2 and pair 2."
+     ],
+     "check": [
+      "Both buttons tight.",
+      "All 4 button wires plugged into BUTTONS."
+     ],
+     "stuck": "Which tabs are the light? The 2 tabs next to the switch's tabs. The light has no + / − marks: if it stays dark later, swap its 2 clips.",
+     "note": "PIXEL LAB Mission 7: Buttons: a switch is a bit (page 27)",
+     "img": "/pixel-clock/book/step-12.webp"
+    },
+    {
+     "id": "build-13",
+     "label": "STEP 13",
+     "title": "AMP + sound wires",
+     "who": "BOHDI + DAD GUIDES",
+     "need": [
+      "×1 AMP",
+      "×4 jumper wire",
+      "×1 foam square"
+     ],
+     "do": [
+      "Foam square under the AMP. Stick it on the deck below the Portal, header side toward the Portal.",
+      "Push the flagged wires on, one at a time: <b>BCLK → A1</b>, <b>LRC → A2</b>, <b>DIN → A3</b>, <b>GND → GND</b>.",
+      "The Vin wire from the +5V screw goes onto the amp's <b>Vin</b> pin."
+     ],
+     "check": [
+      "Every wire's flag matches its pin.",
+      "GAIN, SD, A4 and 3V stay empty."
+     ],
+     "stuck": "",
+     "note": "",
+     "img": "/pixel-clock/book/step-13.webp"
+    },
+    {
+     "id": "build-14",
+     "label": "STEP 14",
+     "title": "Speaker on the lid",
+     "who": "BOHDI",
+     "need": [
+      "×1 speaker",
+      "×4 M3 × 6 screw",
+      "×1 lid"
+     ],
+     "do": [
+      "Lid on the towel, inside UP (fingers up).",
+      "Set the speaker on the 4 short posts, cone facing the grille holes.",
+      "Screw it down with the 4 short screws. Snug, not tight: it's plastic."
+     ],
+     "check": [
+      "Speaker is held by all 4 screws.",
+      "No screw tip pokes out of the BOHDI side."
+     ],
+     "stuck": "",
+     "note": "",
+     "img": "/pixel-clock/book/step-14.webp"
+    },
+    {
+     "id": "build-15",
+     "label": "STEP 15",
+     "title": "Speaker wires to the AMP",
+     "who": "BOHDI + DAD GUIDES",
+     "need": [],
+     "do": [
+      "Hold the lid next to the box, standing on its edge by the bottom wall.",
+      "Loosen the 2 terminal screws on the AMP.",
+      "Red speaker wire into <b>+</b>, black into <b>−</b>. Tighten. Tug test."
+     ],
+     "check": [
+      "Both speaker wires held tight."
+     ],
+     "stuck": "",
+     "note": "The lid now stays attached by its wires. Rest it gently beside the box.",
+     "img": "/pixel-clock/book/step-15.webp"
+    },
+    {
+     "id": "build-16",
+     "label": "STEP 16",
+     "title": "Power test, lid off",
+     "who": "TOGETHER",
+     "need": [
+      "×1 power supply",
+      "×2 controller"
+     ],
+     "do": [
+      "Plug both controllers into the ports from outside.",
+      "DAD: Plug the power supply into the Portal's USB-C, then into the wall.",
+      "Dad lifts the box up so you can read the screen. Don't lay it on its face.",
+      "Read the PARTS CHECK. Listen for the beep. Press a big button: does it light up?"
+     ],
+     "check": [
+      "Every line says OK in green.",
+      "I heard the beep.",
+      "Both big buttons work."
+     ],
+     "stuck": "A line says -- in red? FIX IT page 43. Haven't loaded the code yet? Do CODE IT now (page 33), then come back.",
+     "note": "",
+     "img": "/pixel-clock/book/step-16.webp"
+    },
+    {
+     "id": "build-17",
+     "label": "STEP 17",
+     "title": "Tidy the cables",
+     "who": "BOHDI",
+     "need": [
+      "a few twist ties"
+     ],
+     "do": [
+      "DAD: Unplug from the wall first.",
+      "The long cables have lots of extra. Coil each one and close it with a twist tie.",
+      "Keep the <b>4 pink corners</b> empty: the lid's fingers press there.",
+      "Nothing should stick up higher than the big buttons' nuts."
+     ],
+     "check": [
+      "Corners empty.",
+      "No cable pulled tight.",
+      "Unplugged from the wall."
+     ],
+     "stuck": "",
+     "note": "",
+     "img": "/pixel-clock/book/step-17.webp"
+    },
+    {
+     "id": "build-18",
+     "label": "STEP 18",
+     "title": "Foam pads on the lid fingers",
+     "who": "BOHDI",
+     "need": [
+      "×4 small foam pad"
+     ],
+     "do": [
+      "Stick one small foam pad on the tip of each of the lid's 4 corner fingers.",
+      "The fingers press the screen into the window, and the foam makes the fit just right."
+     ],
+     "check": [
+      "4 pads, one on each finger tip."
+     ],
+     "stuck": "",
+     "note": "",
+     "img": "/pixel-clock/book/step-18.webp"
+    },
+    {
+     "id": "build-19",
+     "label": "STEP 19",
+     "title": "Lid on + 4 screws",
+     "who": "TOGETHER",
+     "need": [
+      "×1 power supply",
+      "×4 M3 × 8 screw"
+     ],
+     "do": [
+      "Power supply's USB-C into the Portal. Lay the cord in the round groove in the bottom wall's rim.",
+      "Lid on, BOHDI facing out, its <b>notch over the cord</b>. It sits flat all the way round.",
+      "A screw in each of the 4 holes. Turn until snug, then stop: the plastic isn't as strong as the inserts."
+     ],
+     "check": [
+      "Lid flat, no gap.",
+      "Cord comes out through the notch, not pinched.",
+      "4 screws snug."
+     ],
+     "stuck": "A corner sticks up? A cable is under a finger or post. Lift the lid and move it.",
+     "note": "",
+     "img": "/pixel-clock/book/step-19.webp"
+    },
+    {
+     "id": "build-20",
+     "label": "STEP 20",
+     "title": "IT'S ALIVE!",
+     "who": "TOGETHER",
+     "need": [],
+     "do": [
+      "Stand the clock up. Plug the controllers in.",
+      "DAD: Plug it into the wall.",
+      "PARTS CHECK, beep, SETTING THE TIME..., then the clock with your name."
+     ],
+     "check": [
+      "Every line said OK.",
+      "The time is right.",
+      "I BUILT A COMPUTER."
+     ],
+     "stuck": "",
+     "note": "",
+     "img": "/pixel-clock/book/step-20.webp"
+    }
+   ]
+  },
+  {
+   "key": "code",
+   "title": "CODE IT",
+   "color": "#00852B",
+   "blurb": "Put CircuitPython and PixelOS on the Portal.",
+   "items": [
+    {
+     "id": "code-code1",
+     "label": "CODE IT",
+     "title": "CODE IT",
+     "who": "",
+     "need": [],
+     "do": [
+      "Screen face down on the towel. Ribbon and power cable in (like build step 2).",
+      "Portal: power forks on (step 5) and ribbon in (step 6). Lay it on the towel.",
+      "Chain the cables like steps 8 to 11 and 13, boards loose on the towel. Controllers onto the PORT boards' gold edges (notch side up)."
+     ],
+     "check": [],
+     "stuck": "",
+     "note": "Put PixelOS on the Portal. Works from LEAFY (Windows) or Dad's Mac. No internet or Python needed.",
+     "img": null
+    },
+    {
+     "id": "code-code2",
+     "label": "CODE IT",
+     "title": "1 · INSTALL CIRCUITPYTHON 9",
+     "who": "",
+     "need": [],
+     "do": [
+      "BOHDI: Plug the Portal into LEAFY or the Mac with the <b>data cable</b>.",
+      "BOHDI: <b>Double-tap</b> the Portal's <b>RESET</b> button: tap, then tap again while its little light is purple.",
+      "A drive called <b>MATRXS3BOOT</b> appears (Windows: File Explorer, under This PC. Mac: in Finder).",
+      "BOHDI: Open the kit folder, then <b>2-PROGRAM</b>. Drag circuitpython-9.2.9-matrixportal-s3.uf2 onto <b>MATRXS3BOOT</b>.",
+      "Wait. The Portal restarts, and a new drive called <b>CIRCUITPY</b> appears. That's the Portal's memory!"
+     ],
+     "check": [
+      "I can see the CIRCUITPY drive."
+     ],
+     "stuck": "",
+     "note": "",
+     "img": "/pixel-clock/book/code-code2.webp"
+    },
+    {
+     "id": "code-code3",
+     "label": "CODE IT",
+     "title": "2 · COPY PIXELOS",
+     "who": "",
+     "need": [],
+     "do": [],
+     "check": [
+      "CIRCUITPY has code.py, lib, pixelos and apps.",
+      "The shortcut said Done! (or the drag finished)."
+     ],
+     "stuck": "",
+     "note": "One double-click.",
+     "img": null
+    },
+    {
+     "id": "code-code4",
+     "label": "CODE IT",
+     "title": "3 · WI-FI IN SETTINGS.TOML",
+     "who": "",
+     "need": [],
+     "do": [
+      "In the kit folder, open <b>2-PROGRAM → CIRCUITPY-COPY-ALL</b>.",
+      "Copy settings.toml.example onto <b>CIRCUITPY</b> (next to code.py).",
+      "On CIRCUITPY, rename it to exactly settings.toml.",
+      "Open it in <b>Notepad</b> (Windows) or <b>TextEdit</b> (Mac) and type the real Wi-Fi name and password between the quote marks. Save."
+     ],
+     "check": [
+      "settings.toml is on CIRCUITPY, next to code.py, with the real Wi-Fi name and password."
+     ],
+     "stuck": "",
+     "note": "So the clock can ask the internet for the time.",
+     "img": null
+    },
+    {
+     "id": "code-code5",
+     "label": "CODE IT",
+     "title": "5 · FIRST BOOT",
+     "who": "",
+     "need": [],
+     "do": [
+      "When the last file is saved, the Portal restarts by itself. (Or unplug it, wait 3 seconds, plug it back in.)",
+      "Dad holds the screen up so you can read it.",
+      "<b>PARTS CHECK</b> shows for 5 seconds with a beep. Then <b>SETTING THE TIME...</b>, then the clock."
+     ],
+     "check": [
+      "Every line says OK in green.",
+      "I heard the beep.",
+      "I saw the clock."
+     ],
+     "stuck": "",
+     "note": "The moment of truth.",
+     "img": null
+    }
+   ]
+  }
+ ]
+}

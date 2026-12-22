@@ -1,0 +1,30 @@
+{
+ "version": "5d4a35db2521",
+ "files": [
+  "code.py",
+  "pixelos/__init__.py",
+  "pixelos/alarm.py",
+  "pixelos/font.py",
+  "pixelos/gfx.py",
+  "pixelos/hw.py",
+  "pixelos/inputs.py",
+  "pixelos/kernel.py",
+  "pixelos/mathq.py",
+  "pixelos/menu.py",
+  "pixelos/sound.py",
+  "pixelos/startup.py",
+  "pixelos/store.py",
+  "pixelos/timekeep.py",
+  "pixelos/ui.py",
+  "pixelos/wiipad.py",
+  "apps/__init__.py",
+  "apps/_my_app.py",
+  "apps/clock.py",
+  "apps/math_climb.py",
+  "apps/math_race.py",
+  "apps/paint.py",
+  "apps/penalty.py",
+  "apps/settings.py",
+  "apps/snake.py"
+ ]
+}

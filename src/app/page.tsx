@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Calculator, Brain, Gamepad2, AlertTriangle, User, Sparkles } from 'lucide-react';
+import { Calculator, Brain, Gamepad2, AlertTriangle, User, Sparkles, Clock } from 'lucide-react';
 import { PixelCard } from '@/components/ui/PixelCard';
 import { PixelButton } from '@/components/ui/PixelButton';
 import { PixelFrame } from '@/components/ui/PixelFrame';
@@ -290,6 +290,13 @@ export default function Home() {
               </PixelButton>
             </Link>
           </div>
+
+          {/* Pixel Clock */}
+          <Link href="/pixel-clock" className="block" data-testid="home-pixel-clock">
+            <PixelButton variant="success" size="lg" icon={Clock} className="w-full">
+              Pixel Clock
+            </PixelButton>
+          </Link>
 
           {/* Profile & Shop links for signed-in users */}
           {isSignedIn && (

@@ -1,0 +1,62 @@
+# ui.py - little drawings that several apps share.
+from pixelos.gfx import BTN_COLORS, WHITE
+from pixelos.mathq import BUTTONS
+
+HEART = ["88.88", "88888", ".888.", "..8.."]
+FLAME = ["..9..", ".99a.", ".9aa9", "9aaa9", "9a7a9", ".999."]
+# where each answer sits, copying the button diamond on the controller
+SPOTS = {"X": (32, 0), "Y": (13, 8), "A": (51, 8), "B": (32, 16)}
+
+
+def question(g, q, y=7):
+    g.text(q.text, 32, y, WHITE, align="center")
+    if q.text2:
+        g.text(q.text2, 32, y + 7, 0x909090, align="center")
+
+
+def options(g, q, y0, out=(), reveal=False, chosen=None):
+    """The 4 answers in a diamond. out = buttons already ruled out (shown grey).
+    reveal = True: right answer boxed in green, a wrong pick in red."""
+    for i, b in enumerate(BUTTONS):
+        cx, dy = SPOTS[b]
+        text = q.options[i]
+        col = BTN_COLORS[b]
+        if b in out:
+            col = 0x303030
+        if reveal and i != q.correct and chosen != i:
+            col = 0x303030
+        w = g.text(text, cx, y0 + dy, col, align="center")
+        if reveal and (i == q.correct or i == chosen):
+            g.box(cx - w // 2 - 2, y0 + dy - 1, w + 4, 7, 0x00FF40 if i == q.correct else 0xFF2020)
+
+
+def button_for(pad):
+    """Which answer did this pad press this frame? -> 0..3 or None."""
+    for i, b in enumerate(BUTTONS):
+        if pad.hit(b):
+            return i
+    return None
+
+
+def hint(g, left, right, y=58, color=0x909090):
+    """Two button hints on one line: one at the left edge, one at the right."""
+    g.text(left, 1, y, color)
+    g.text(right, 63, y, color, align="right")
+
+
+def hearts(g, n, x=1, y=0):
+    for k in range(n):
+        g.icon(HEART, x + k * 6, y)
+
+
+def flames(g, n, x, y):
+    for k in range(n):
+        g.icon(FLAME, x + k * 6, y)
+
+
+def timer_color(frac):
+    if frac > 0.5:
+        return 0x00D040
+    if frac > 0.25:
+        return 0xFFC000
+    return 0xFF2020

@@ -1,0 +1,291 @@
+{
+ "rules": [
+  "<b>Unplug first.</b> Every check below is done with the power out, unless it says otherwise.",
+  "<b>Check in order.</b> The list for each problem starts with the most likely cause and the easiest check.",
+  "<b>Change one thing at a time</b>, then test again. Otherwise you never know what fixed it.",
+  "<b>Write it down.</b> What you saw, what you changed, what happened. The Inventor's page has room."
+ ],
+ "areas": [
+  {
+   "area": "START HERE",
+   "symptoms": [
+    {
+     "id": "fix0-0",
+     "title": "The screen stays completely dark",
+     "steps": [
+      "Is the power supply in the wall and pushed all the way into the Portal?",
+      "Did the amber dots come off the +5V and GND posts? (prep job 1)",
+      "Red fork on <b>+5V</b>, black on <b>GND</b>, both screws tight?",
+      "Power plug clicked into the screen's white socket?",
+      "Ribbon pushed fully into both the screen and the Portal?",
+      "Is PixelOS on it? Plug into the computer: CIRCUITPY must show code.py, pixelos, apps and lib.",
+      "Still dark: the Portal shows errors on a computer. Dad opens <b>code.circuitpython.org</b> in Chrome, connects by USB and reads the messages."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix0-1",
+     "title": "A PARTS CHECK line says --",
+     "steps": [
+      "Unplug. Push every white STEMMA plug in until it clicks, at both ends.",
+      "Check the chain order: Portal → BUTTONS → CLOCK → SPLITTER. A loose cable early in the chain makes every board after it say --.",
+      "Swap in the spare short cable, or try another long one. Cables can be faulty too.",
+      "P1 / P2: controller pushed fully onto the gold edge, notch side up? P1 cable in SPLITTER socket <b>0</b>, P2 in socket <b>1</b>? PORT cable in the socket nearer the screen?",
+      "Fix it, then unplug for 3 seconds and plug in again. The check only runs at start-up."
+     ],
+     "tip": ""
+    }
+   ]
+  },
+  {
+   "area": "SCREEN",
+   "symptoms": [
+    {
+     "id": "fix1-0",
+     "title": "The bottom half copies the top half (or the picture is doubled)",
+     "steps": [
+      "This is the <b>E jumper</b> (solder job 1). Look at it with a magnifier.",
+      "Is there solder joining the middle pad <b>E</b> to <b>8</b>? Not joined: do job 1.",
+      "Joined to <b>16</b> instead, or all three joined? Flux, wipe the blob off with a clean hot tip, redo it to 8 only.",
+      "Blob looks dull or doesn't touch both pads? Dab of flux, reheat."
+     ],
+     "tip": "This is the number 1 problem with 64 × 64 screens. Adafruit's guide calls it out."
+    },
+    {
+     "id": "fix1-1",
+     "title": "Wrong colours, flickering, stripes or a scrambled picture",
+     "steps": [
+      "Ribbon in the screen's <b>IN</b> socket (left one), not OUT?",
+      "Ribbon pushed all the way in at <b>both</b> ends?",
+      "Power plug firmly in the screen? Power screws tight?",
+      "Unplug and plug in again. Sparkly lines only while Wi-Fi is busy are a known S3 thing and go away."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix1-2",
+     "title": "The picture is upside down or sideways",
+     "steps": [
+      "The screen's arrows must point to the button-hole wall (build step 3). Turn the screen.",
+      "Or Dad changes ROTATION = 0 in code.py to 180 (or 90 / 270)."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix1-3",
+     "title": "The screen flickers, goes dark or restarts when it's very bright",
+     "steps": [
+      "Use the Raspberry Pi 5.1 V 3 A supply, not a phone charger.",
+      "A fully white screen can want up to 4 A, more than the supply gives. PixelOS keeps brightness capped; in your own apps, keep big bright areas small.",
+      "Lower the brightness in SETTINGS and see if it stops."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix1-4",
+     "title": "Screen works, but dims a lot at night or is too bright",
+     "steps": [
+      "SETTINGS app: brightness 1–5 and night mode.",
+      "Night time starts at 8 pm and ends at 7 am. Change them in the SETTINGS part of code.py."
+     ],
+     "tip": ""
+    }
+   ]
+  },
+  {
+   "area": "CONTROLS + SOUND",
+   "symptoms": [
+    {
+     "id": "fix2-0",
+     "title": "A controller isn't found, or its buttons are mixed up",
+     "steps": [
+      "Push the plug fully onto the gold edge, notch side up. Can it reach through the slot? (Slot fixes: page 45.)",
+      "Restart with the controllers already plugged in.",
+      "Swap the two controllers. If the problem moves with the controller, it's the controller.",
+      "Mixed-up buttons on some copy controllers: Dad reads firmware/README.md, “Things to check”."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix2-1",
+     "title": "A big button doesn't light up",
+     "steps": [
+      "The light has no + and − marks. Swap its 2 “LIGHT” clips on the tabs.",
+      "Is the LIGHT plug in the LED socket of its pair, and PRESS in the switch socket?",
+      "Clips pushed all the way onto the tabs?"
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix2-2",
+     "title": "A big button does nothing when pressed",
+     "steps": [
+      "PRESS clips on the 2 switch tabs, not the light tabs?",
+      "PRESS plug in the switch socket of the right pair?",
+      "Button 1 and 2 swapped? Swap their plug pairs on the BUTTONS board."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix2-3",
+     "title": "No sound",
+     "steps": [
+      "SETTINGS app: is the volume above 0?",
+      "Amp wires: <b>BCLK → A1, LRC → A2, DIN → A3, GND → GND, Vin → +5V screw</b>. Check every flag.",
+      "Look at the solder joints on the Portal header and the amp header. Volcanoes? Bridges?",
+      "Speaker wires tight in the amp's + and − screws?",
+      "Restart. The start-up beep is the best test."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix2-4",
+     "title": "The Portal restarts by itself when it beeps loudly",
+     "steps": [
+      "The amp's Vin must be on the <b>+5V</b> screw, not the 3V pin.",
+      "Turn the volume down until fixed."
+     ],
+     "tip": ""
+    }
+   ]
+  },
+  {
+   "area": "COMPUTER + TIME",
+   "symptoms": [
+    {
+     "id": "fix3-0",
+     "title": "No CIRCUITPY drive on the computer",
+     "steps": [
+      "Is it a <b>data</b> cable? Many USB-C cables only charge. The Raspberry Pi power supply can't carry data at all. Try another cable.",
+      "Try another USB port on the computer.",
+      "Do you see <b>MATRXS3BOOT</b> instead? Then CircuitPython isn't installed yet: drag the .UF2 onto it (CODE IT page 34).",
+      "Nothing at all? Double-tap RESET again: faster, while the light is purple.",
+      "Windows: look in File Explorer under <b>This PC</b>. Mac: Finder sidebar under <b>Locations</b>."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix3-1",
+     "title": "Stuck on SETTING THE TIME... or the time is wrong",
+     "steps": [
+      "Is settings.toml on CIRCUITPY, next to code.py? On Windows, check it isn't settings.toml.txt (turn on “File name extensions” in File Explorer's View menu).",
+      "Wi-Fi name and password exactly right, with quote marks? Capitals matter.",
+      "Is it a <b>2.4 GHz</b> network? The Portal can't see 5 GHz.",
+      "Wait 2 minutes: it tries again every minute.",
+      "Still wrong by exactly some hours? The clock uses US Pacific time."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix3-2",
+     "title": "APP CRASHED on the screen",
+     "steps": [
+      "Press any button to go back.",
+      "Was it your own app? Read the error line, fix it, save.",
+      "Was it one of Dad's apps? Write down the message and tell Dad."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix3-3",
+     "title": "I changed code.py, but the clock ignores my change",
+     "steps": [
+      "The SETTINGS app remembers what you pick, and that can win over code.py. Change it in SETTINGS instead.",
+      "Did the save finish? Wait for the drive light, then the Portal restarts by itself."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix3-4",
+     "title": "The clock stopped working after I changed code",
+     "steps": [
+      "Undo your last change and save. It comes back.",
+      "Look for a missing quote mark, bracket or colon, or wrong spaces at the start of a line."
+     ],
+     "tip": ""
+    }
+   ]
+  },
+  {
+   "area": "PRINTS + FIT",
+   "symptoms": [
+    {
+     "id": "fix5-0",
+     "title": "First layer won't stick, or corners lift (warping)",
+     "steps": [
+      "Wash the plate with dish soap and water. Fingerprints stop sticking.",
+      "Right plate chosen in Bambu Studio (Textured PEI)?",
+      "Box: brim on (5 mm)?",
+      "No drafts: close the window near Dingus while it prints."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix5-1",
+     "title": "Hairy strings between parts (stringing)",
+     "steps": [
+      "PETG strings a bit. Pick them off, or a quick pass with a hair dryer.",
+      "Lots of strings? The spool is damp. Dry it (65 °C, 4–6 h) before the next print."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix5-2",
+     "title": "Spaghetti (a mess of loose plastic)",
+     "steps": [
+      "Press Stop. Get Dad.",
+      "Clean the plate, check the part was flat on the plate, start again."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix5-3",
+     "title": "A brass insert went in crooked",
+     "steps": [
+      "While it's still hot, put the hot tip back in and straighten it.",
+      "Or heat it and pull it out with the tip, let it cool, and redo it.",
+      "Too tight to push in: ream the hole with a 4.2 mm drill bit by hand."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix5-4",
+     "title": "The deck won't slide down",
+     "steps": [
+      "Tongues tight: sand them. Elephant foot makes the bottom fat.",
+      "Hits something on the screen's back? Anything taller than 2.5 mm can be trimmed with flush cutters, or file a notch in the deck.",
+      "Power socket in a different spot: run the 2 wires round the deck edge or through a vent."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix5-5",
+     "title": "Controller plug won't go through the slot",
+     "steps": [
+      "File the slot a little bigger. The wall is 5.8 mm: about 5 minutes.",
+      "Or Dad reprints the box with port_clr = 1.4."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix5-6",
+     "title": "Button hole has a droopy top edge",
+     "steps": [
+      "Normal for a round hole printed sideways. Clean it with a half-round file."
+     ],
+     "tip": ""
+    },
+    {
+     "id": "fix5-7",
+     "title": "Lid won't sit flat",
+     "steps": [
+      "A cable is under a finger or post. Lift and move it.",
+      "USB-C plug too long? Slide the Portal up toward the top (up to 6 mm).",
+      "Screen rattles with the lid on? Thicker foam pads on the fingers."
+     ],
+     "tip": ""
+    }
+   ]
+  }
+ ]
+}

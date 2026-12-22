@@ -1,0 +1,262 @@
+# kernel.py - the heart of PixelOS: runs one app at a time, ~30 times a second.
+#
+# Every frame:  read buttons -> check the alarm -> check the "back to menu" chord
+#               -> app.update() -> app.draw() -> sound -> show the frame -> wait.
+# Apps are only loaded (imported) when you launch them, and thrown away (plus
+# gc.collect()) when you leave, so only one app uses memory at a time.
+import gc
+import os
+import sys
+import time
+
+FPS = 30
+FIRST = ("clock", "math_climb", "math_race", "snake", "penalty", "paint", "settings")
+BRIGHT_LEVELS = (0.05, 0.10, 0.17, 0.25, 0.35)   # brightness 1..5 (0.35 keeps the 3 A supply happy)
+NIGHT_LEVEL = 0.10
+CORE_MODULES = ("apps", "pixelos", "pixelos.gfx", "pixelos.font", "pixelos.kernel", "pixelos.menu",
+                "pixelos.inputs", "pixelos.sound", "pixelos.store", "pixelos.alarm", "pixelos.timekeep",
+                "pixelos.hw", "pixelos.wiipad", "pixelos.startup")
+
+
+if hasattr(time, "monotonic_ns"):
+    def ms():
+        return time.monotonic_ns() // 1000000
+else:                       # plain MicroPython (used for the memory check on the Mac)
+    def ms():
+        return time.ticks_ms()
+
+
+class Ctx:
+    """Everything an app can use. Passed to start(), update() and draw()."""
+
+    def __init__(self, os_):
+        self.os = os_
+        self.gfx = os_.gfx
+        self.sound = os_.sound
+        self.store = os_.store
+        self.settings = os_.settings
+        self.time = os_.timekeeper
+        self.alarm = os_.alarm
+        self.hw = os_.hw
+        self.inputs = os_.inputs
+        self.t = None          # local time (struct_time), updated every frame
+        self.now = 0           # milliseconds since power-on
+        self.frame = 0
+
+    def led(self, n, level):
+        if self.hw is not None:
+            self.hw.set_led(n, level)
+
+    def save_settings(self):
+        self.store.data["settings"] = dict(self.settings)
+        self.store.save()
+
+    def high(self, app, key="score"):
+        return self.store.high(app, key)
+
+    def set_high(self, app, value, key="score"):
+        return self.store.set_high(app, value, key)
+
+    def connected(self, player):
+        """Is controller 1 or 2 plugged in?"""
+        if self.hw is None:
+            return True
+        pad = self.hw.pads[player - 1]
+        return pad is not None and pad.ok
+
+
+class ErrorApp:
+    """Shown when an app crashes: the error message, so you can fix it."""
+    NAME = "OOPS"
+
+    def __init__(self, name, err):
+        from pixelos.gfx import wrap
+        self.lines = wrap((name + ": " + repr(err)).upper(), 16)[:8]
+
+    def start(self, ctx):
+        ctx.sound.tune([(300, 120), (200, 250)])
+
+    def update(self, ctx, inp, dt):
+        if inp.any_hit():
+            return "menu"
+
+    def draw(self, ctx):
+        g = ctx.gfx
+        g.clear()
+        g.text("APP CRASHED", 32, 1, 0xFF3030, align="center")
+        for n, line in enumerate(self.lines):
+            g.text(line, 0, 9 + n * 6, 0xFFFFFF)
+
+
+class OS:
+    def __init__(self, hw, gfx, sound, store, timekeeper, alarm, inputs, settings):
+        self.hw, self.gfx, self.sound, self.store = hw, gfx, sound, store
+        self.timekeeper, self.alarm, self.inputs, self.settings = timekeeper, alarm, inputs, settings
+        self.ctx = Ctx(self)
+        self.app = None
+        self.cur = None
+        self.apps = []          # [(name, NAME, ICON, COLOR)] for the menu
+        self.frame = 0
+        self.switches = []      # history, for tests
+        self.discover()
+        from pixelos.menu import Menu
+        self.menu = Menu()
+
+    # ---- finding and loading apps ----
+    def discover(self):
+        try:
+            files = os.listdir("apps")
+        except OSError:
+            files = []
+        # skip _private files and the "._name.py" junk a Mac leaves on the drive
+        names = [f[:-3] for f in files if f.endswith(".py") and f[0] not in "_."]
+        order = [n for n in FIRST if n in names] + sorted(n for n in names if n not in FIRST)
+        self.apps = []
+        for n in order:
+            try:
+                mod = self._import(n)
+                cls = mod.App
+                self.apps.append((n, getattr(cls, "NAME", n.upper()), getattr(cls, "ICON", None),
+                                  getattr(cls, "COLOR", 0xFFFFFF)))
+            except Exception as e:
+                print("app", n, "won't load:", e)
+                self.apps.append((n, n.upper() + " (BROKEN)", None, 0xFF3030))
+            self._unload(n)
+        gc.collect()
+
+    def _import(self, name):
+        full = "apps." + name
+        self._before = set(sys.modules.keys())
+        __import__(full)
+        return sys.modules[full]
+
+    def _unload(self, name):
+        """Forget the app's module, and any helper modules only it brought in
+        (like pixelos.mathq), so gc.collect() can free all of it."""
+        full = "apps." + name
+        extra = [m for m in sys.modules if m not in getattr(self, "_before", sys.modules)
+                 and m not in CORE_MODULES]
+        for m in extra + [full]:
+            if m in sys.modules:
+                del sys.modules[m]
+            k = m.rfind(".")
+            pkg = sys.modules.get(m[:k]) if k > 0 else None
+            attr = m[k + 1:]
+            if pkg is not None and hasattr(pkg, attr):
+                try:
+                    delattr(pkg, attr)
+                except (AttributeError, TypeError):
+                    pass
+        self._before = set(sys.modules.keys())
+
+    def switch(self, name):
+        old = self.cur
+        if self.app is not None:
+            stop = getattr(self.app, "stop", None)
+            if stop is not None:
+                try:
+                    stop(self.ctx)
+                except Exception as e:
+                    print("stop:", e)
+        self.app = None
+        if old not in (None, "menu"):
+            self._unload(old)
+        gc.collect()
+        self.inputs.consume_all()
+        if not self.alarm.ringing:
+            self.sound.stop()
+        self.gfx.clear()
+        self.gfx.reset_colors()
+        self.hw_leds_off()
+        self.switches.append(name)
+        if name == "menu":
+            app = self.menu
+        else:
+            try:
+                app = self._import(name).App()
+            except Exception as e:
+                print("can't start", name, e)
+                app = ErrorApp(name, e)
+        self.cur = name
+        self.app = app
+        try:
+            app.start(self.ctx)
+        except Exception as e:
+            self._crash(e)
+        print("app:", name, "free RAM:", gc.mem_free() if hasattr(gc, "mem_free") else "?")
+
+    def _crash(self, e):
+        try:
+            import traceback
+            traceback.print_exception(e)
+        except Exception:
+            print("crash:", e)
+        self.app = ErrorApp(self.cur or "?", e)
+        self.cur = "error"
+        self.gfx.clear()
+        self.app.start(self.ctx)
+
+    def hw_leds_off(self):
+        if self.hw is not None:
+            self.hw.set_led(0, 0)
+            self.hw.set_led(1, 0)
+
+    # ---- the frame loop ----
+    def brightness(self, t):
+        s = self.settings
+        level = BRIGHT_LEVELS[max(1, min(5, s.get("brightness", 5))) - 1]
+        if s.get("night_mode", True):
+            h = t.tm_hour
+            a, b = s.get("night_start", 20), s.get("night_end", 7)
+            night = (h >= a or h < b) if a > b else (a <= h < b)
+            if night:
+                level = min(level, NIGHT_LEVEL)
+        return level
+
+    def step(self, now, dt):
+        ctx = self.ctx
+        hw = self.hw
+        if hw is not None:
+            p1, p2 = hw.read_pads(now)
+            self.inputs.feed(now, p1, p2, hw.read_arcade(now), hw.read_accel(now))
+        else:
+            self.inputs.feed(now)
+        t = self.timekeeper.now(now)
+        ctx.t, ctx.now, ctx.frame = t, now, self.frame
+        self.sound.update(now)
+
+        if self.alarm.check(t, now):
+            self.sound.play_song(self.settings.get("alarm_song", "/sounds/alarm.mp3"))
+            if self.cur != "clock":
+                self.switch("clock")
+        if self.cur not in ("menu",) and self.inputs.exit_chord():
+            self.switch("menu")
+
+        app = self.app
+        try:
+            r = app.update(ctx, self.inputs, dt)
+            if r:
+                self.switch(r)
+                app = self.app
+            app.draw(ctx)
+        except Exception as e:
+            self._crash(e)
+        self.gfx.set_level(self.brightness(t))
+        self.gfx.show()
+        if self.cur in ("clock", "menu"):
+            self.timekeeper.maybe_sync()   # can take a few seconds: never mid-game
+        self.frame += 1
+
+    def run(self, first="clock"):
+        self.switch(first)
+        frame_ms = 1000 // FPS
+        last = ms()
+        while True:
+            now = ms()
+            dt = (now - last) / 1000
+            if dt > 0.1:
+                dt = 0.1
+            last = now
+            self.step(now, dt)
+            spent = ms() - now
+            time.sleep(max(0, frame_ms - spent) / 1000)
