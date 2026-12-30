@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { useGameStore } from '@/stores/gameStore';
 import { RunnerGame } from './game/RunnerGame';
 import { GateOverlay } from './game/GateOverlay';
@@ -14,6 +15,7 @@ export function GameWrapper({ children }: GameWrapperProps) {
   const { isUnlocked, jumpCount, incrementJumpCount, hasCompletedGateEver } = useGameStore();
   const [siteUnlocked, setSiteUnlocked] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const pathname = usePathname();
 
   // Hydration fix
   useEffect(() => {
@@ -41,6 +43,8 @@ export function GameWrapper({ children }: GameWrapperProps) {
 
   // Check if already unlocked (from store)
   const showContent = isUnlocked || siteUnlocked;
+  // An open game covers the whole screen: the runner behind it would only use up the battery.
+  const covered = showContent && /^\/games\/[^/]+/.test(pathname ?? '');
 
   // Prevent hydration mismatch
   if (!isClient) {
@@ -59,11 +63,11 @@ export function GameWrapper({ children }: GameWrapperProps) {
     <>
       {/* Background Game - always running (silent) */}
       {/* Canvas handles its own pointer-events based on enableGlobalTouch prop */}
-      <RunnerGame 
+      {!covered && <RunnerGame 
         onObstacleCleared={handleObstacleCleared} 
         disableSounds={true} 
         enableGlobalTouch={!showContent} // Only enable document-level touch during gate phase
-      />
+      />}
 
       {/* Gate Overlay - shown until unlocked */}
       {!showContent && <GateOverlay onUnlock={handleUnlock} />}

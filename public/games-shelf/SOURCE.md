@@ -1,0 +1,513 @@
+# Source
+
+Chogan, https://github.com/choganhq/chogan, revision bfeacb33997c297afdc352004ee97602b956daef, cut 2026-12-30.
+
+Only the eleven listed game folders were copied. The shared app runtime, menu, network, device bridges, progress systems and early theme script were replaced. There is no page navigation. A throttled local touch signal lets the parent shelf reset its timer.
+
+Brick Tumble is written for this app and does not come from Chogan.
+
+The bundled LICENSE is the same as the repository's root LICENSE at that revision.
+
+## Exact cuts
+
+- fourrow canonical — The frame has no route to another page.
+- fourrow language — This copy is English only.
+- fourrow title — This copy is English only.
+- fourrow translated name — Player labels are synthetic and stay local.
+- fourrow stylesheet — The local house appearance takes precedence.
+- fourrow last stylesheet — The local house appearance takes precedence.
+- fourrow body — This keeps only the local round of play.
+- fourrow challenge label — There are no date-driven challenges.
+- fourrow challenge address — There are no date-driven challenges.
+- fourrow two-device protocol — Only local play is permitted in the frame.
+- fourrow board setup — This keeps only the local round of play.
+- fourrow no second device start — This keeps only the local round of play.
+- fourrow local busy — This keeps only the local round of play.
+- fourrow random computer — This keeps only the local round of play.
+- fourrow no remote move — Only local play is permitted in the frame.
+- fourrow local undo — This keeps only the local round of play.
+- fourrow synthetic names — Player labels are synthetic and stay local.
+- fourrow result rewards — Play totals and rewards are not kept.
+- fourrow result time and share — This keeps only the local round of play.
+- fourrow result status — Play totals and rewards are not kept.
+- fourrow result values — This keeps only the local round of play.
+- fourrow share and replay — This keeps only the local round of play.
+- fourrow save fields — Only current board and choice state may survive.
+- fourrow remote save — Only local play is permitted in the frame.
+- fourrow local save validation — Only current board and choice state may survive.
+- fourrow local restoration — This keeps only the local round of play.
+- fourrow restoration link — Only local play is permitted in the frame.
+- fourrow new game action — This keeps only the local round of play.
+- fourrow settings choice — This keeps only the local round of play.
+- fourrow local modes — This keeps only the local round of play.
+- fourrow remote mode class — Only local play is permitted in the frame.
+- fourrow first player choices — This keeps only the local round of play.
+- fourrow facing controls — This keeps only the local round of play.
+- fourrow challenge banner — There are no date-driven challenges.
+- fourrow mode badge — This keeps only the local round of play.
+- fourrow link control — Only local play is permitted in the frame.
+- fourrow player orientation — This keeps only the local round of play.
+- fourrow challenge resume — There are no date-driven challenges.
+- fourrow no name editor — Player labels are synthetic and stay local.
+- fourrow no name action — Player labels are synthetic and stay local.
+- minigolf canonical — The frame has no route to another page.
+- minigolf language — This copy is English only.
+- minigolf title — This copy is English only.
+- minigolf translated name — Player labels are synthetic and stay local.
+- minigolf stylesheet — The local house appearance takes precedence.
+- minigolf last stylesheet — The local house appearance takes precedence.
+- minigolf body — This keeps only the local round of play.
+- minigolf remove star awards — This keeps only the local round of play.
+- minigolf no star exports — This keeps only the local round of play.
+- minigolf picked-up count — Play totals and rewards are not kept.
+- minigolf wall words — This keeps only the local round of play.
+- minigolf saved progress functions — Play totals and rewards are not kept.
+- minigolf engine exports — This keeps only the local round of play.
+- minigolf plain rules — This keeps only the local round of play.
+- minigolf challenge label — There are no date-driven challenges.
+- minigolf challenge address — There are no date-driven challenges.
+- minigolf saved progress — Play totals and rewards are not kept.
+- minigolf new course control — This keeps only the local round of play.
+- minigolf challenge restore — There are no date-driven challenges.
+- minigolf hole reward — Play totals and rewards are not kept.
+- minigolf round result — This keeps only the local round of play.
+- minigolf empty save — Only current board and choice state may survive.
+- minigolf challenge save — There are no date-driven challenges.
+- minigolf hole label — This keeps only the local round of play.
+- minigolf settings control — This keeps only the local round of play.
+- minigolf new key — This keeps only the local round of play.
+- minigolf normal start — This keeps only the local round of play.
+- minigolf no star reward text — Play totals and rewards are not kept.
+- minigolf no star result calculation — This keeps only the local round of play.
+- minigolf no star result field — This keeps only the local round of play.
+- minigolf last hole stays — This keeps only the local round of play.
+- minigolf synthetic names — Player labels are synthetic and stay local.
+- bowling canonical — The frame has no route to another page.
+- bowling language — This copy is English only.
+- bowling title — This copy is English only.
+- bowling translated name — Player labels are synthetic and stay local.
+- bowling stylesheet — The local house appearance takes precedence.
+- bowling last stylesheet — The local house appearance takes precedence.
+- bowling body — This keeps only the local round of play.
+- bowling engine date comment — This keeps only the local round of play.
+- bowling challenge strings — There are no date-driven challenges.
+- bowling challenge address — There are no date-driven challenges.
+- bowling lane variation — This keeps only the local round of play.
+- bowling round creation — This keeps only the local round of play.
+- bowling selected mode — This keeps only the local round of play.
+- bowling run marker — This keeps only the local round of play.
+- bowling round rewards — Play totals and rewards are not kept.
+- bowling save challenge field — There are no date-driven challenges.
+- bowling restore challenge field — There are no date-driven challenges.
+- bowling new round — This keeps only the local round of play.
+- bowling settings selection — This keeps only the local round of play.
+- bowling synthetic names — Player labels are synthetic and stay local.
+- bowling rename control — Player labels are synthetic and stay local.
+- bowling challenge banner — There are no date-driven challenges.
+- bowling challenge entry — There are no date-driven challenges.
+- carrom canonical — The frame has no route to another page.
+- carrom language — This copy is English only.
+- carrom title — This copy is English only.
+- carrom translated name — Player labels are synthetic and stay local.
+- carrom stylesheet — The local house appearance takes precedence.
+- carrom last stylesheet — The local house appearance takes precedence.
+- carrom body — This keeps only the local round of play.
+- carrom challenge label — There are no date-driven challenges.
+- carrom normal rules — This keeps only the local round of play.
+- carrom challenge address — There are no date-driven challenges.
+- carrom unseeded computer — This keeps only the local round of play.
+- carrom round creation — This keeps only the local round of play.
+- carrom selected mode — This keeps only the local round of play.
+- carrom synthetic names — Player labels are synthetic and stay local.
+- carrom round result — This keeps only the local round of play.
+- carrom save challenge field — There are no date-driven challenges.
+- carrom restore challenge field — There are no date-driven challenges.
+- carrom new round — This keeps only the local round of play.
+- carrom no challenge banner — There are no date-driven challenges.
+- carrom challenge entry — There are no date-driven challenges.
+- carrom physical pieces — This keeps only the local round of play.
+- carrom no name editor — Player labels are synthetic and stay local.
+- carrom no name action — Player labels are synthetic and stay local.
+- tanks canonical — The frame has no route to another page.
+- tanks language — This copy is English only.
+- tanks title — This copy is English only.
+- tanks translated name — Player labels are synthetic and stay local.
+- tanks stylesheet — The local house appearance takes precedence.
+- tanks last stylesheet — The local house appearance takes precedence.
+- tanks body — This keeps only the local round of play.
+- tanks remove challenge and record labels — There are no date-driven challenges.
+- tanks remove nearby phone strings — Only local play is permitted in the frame.
+- tanks no challenge parameter — There are no date-driven challenges.
+- tanks random field — This keeps only the local round of play.
+- tanks local new match — This keeps only the local round of play.
+- tanks synthetic names — Player labels are synthetic and stay local.
+- tanks remove two phone protocol — Only local play is permitted in the frame.
+- tanks plain turn — This keeps only the local round of play.
+- tanks no remote turn — Only local play is permitted in the frame.
+- tanks no remote turn pump — Only local play is permitted in the frame.
+- tanks no remote shot digest — Only local play is permitted in the frame.
+- tanks no remote aim — Only local play is permitted in the frame.
+- tanks plain projectile — This keeps only the local round of play.
+- tanks no phone shot send — Only local play is permitted in the frame.
+- tanks flight end — This keeps only the local round of play.
+- tanks no phone shot sync — Only local play is permitted in the frame.
+- tanks no record shot — Play totals and rewards are not kept.
+- tanks no remote settle — Only local play is permitted in the frame.
+- tanks no second remote settle — Only local play is permitted in the frame.
+- tanks plain result — This keeps only the local round of play.
+- tanks board save — Only current board and choice state may survive.
+- tanks no phone mode choice — Only local play is permitted in the frame.
+- tanks no live aim send — Only local play is permitted in the frame.
+- tanks plain aim — This keeps only the local round of play.
+- tanks plain top controls — This keeps only the local round of play.
+- tanks no renamed player — Player labels are synthetic and stay local.
+- tanks local status — Play totals and rewards are not kept.
+- tanks no phone movement history — Only local play is permitted in the frame.
+- tanks local aim guards — Only local play is permitted in the frame.
+- tanks local resume — This keeps only the local round of play.
+- tanks local opening — This keeps only the local round of play.
+- tanks flower and laser arsenal — This keeps only the local round of play.
+- tanks weapon counts — Play totals and rewards are not kept.
+- tanks tunnel state — Play totals and rewards are not kept.
+- tanks flower turn lock — This keeps only the local round of play.
+- tanks dirt through tunnels — This keeps only the local round of play.
+- tanks shell tunnel collision — This keeps only the local round of play.
+- tanks laser flower simulation — This keeps only the local round of play.
+- tanks tunnel fire state — Play totals and rewards are not kept.
+- tanks laser bot angles — This keeps only the local round of play.
+- tanks bot weapon choice — This keeps only the local round of play.
+- tanks validate tunnels — This keeps only the local round of play.
+- tanks tunnel digest — This keeps only the local round of play.
+- tanks engine exports — This keeps only the local round of play.
+- tanks tunnel query export — This keeps only the local round of play.
+- tanks flower laser words — This keeps only the local round of play.
+- tanks laser still flight — This keeps only the local round of play.
+- tanks staged flower ground variable — This keeps only the local round of play.
+- tanks reset staged ground — This keeps only the local round of play.
+- tanks stage points and ground — Play totals and rewards are not kept.
+- tanks float points on blast — Play totals and rewards are not kept.
+- tanks float self points on blast — Play totals and rewards are not kept.
+- tanks stage flower timing — This keeps only the local round of play.
+- tanks wait for final petal — This keeps only the local round of play.
+- tanks wait for next turn — This keeps only the local round of play.
+- tanks retain preblast ground — This keeps only the local round of play.
+- tanks draw staged flower ground — This keeps only the local round of play.
+- tanks draw open tunnels — This keeps only the local round of play.
+- tanks laser preview angle — This keeps only the local round of play.
+- tanks laser preview words — This keeps only the local round of play.
+- tanks laser beam drawing — This keeps only the local round of play.
+- tanks laser beam close — This keeps only the local round of play.
+- tanks hide early floaters — This keeps only the local round of play.
+- tanks flower button help — This keeps only the local round of play.
+- tanks clamp weapon switch — This keeps only the local round of play.
+- tanks move count on step row — Play totals and rewards are not kept.
+- tanks step row append — This keeps only the local round of play.
+- tanks angle clamp helper — This keeps only the local round of play.
+- tanks numeric laser angle — This keeps only the local round of play.
+- tanks numeric no laser power — This keeps only the local round of play.
+- tanks pull laser downward — This keeps only the local round of play.
+- tanks key laser downward — This keeps only the local round of play.
+- tanks tab angle clamp — This keeps only the local round of play.
+- tanks aim label size — This keeps only the local round of play.
+- tanks pending petal pause — This keeps only the local round of play.
+- tanks reset pending pause — This keeps only the local round of play.
+- tanks schedule after petals — This keeps only the local round of play.
+- tanks result after petals — This keeps only the local round of play.
+- tanks next turn after petals — This keeps only the local round of play.
+- tanks resume petal pause — This keeps only the local round of play.
+- tanks auto-switch angle clamp — This keeps only the local round of play.
+- tanks laser has no power keys — This keeps only the local round of play.
+- tanks easy bot aim — This keeps only the local round of play.
+- tanks laser and flower rules — This keeps only the local round of play.
+- tanks third help text — This keeps only the local round of play.
+- tanks flower ready words — This keeps only the local round of play.
+- tanks petal blasts kept apart — This keeps only the local round of play.
+- tanks petals stay longer — This keeps only the local round of play.
+- tanks petal time — This keeps only the local round of play.
+- tanks remember ordinary weapon — This keeps only the local round of play.
+- tanks opening weapon — This keeps only the local round of play.
+- tanks opening weapon export — This keeps only the local round of play.
+- tanks turn opens on own weapon — This keeps only the local round of play.
+- tanks no carried weapon — This keeps only the local round of play.
+- tanks pause keeps the pick — This keeps only the local round of play.
+- tanks drag keeps ordinary weapon — This keeps only the local round of play.
+- chess canonical — The frame has no route to another page.
+- chess language — This copy is English only.
+- chess title — This copy is English only.
+- chess translated name — Player labels are synthetic and stay local.
+- chess stylesheet — The local house appearance takes precedence.
+- chess last stylesheet — The local house appearance takes precedence.
+- chess body — This keeps only the local round of play.
+- chess separate worker — This keeps only the local round of play.
+- chess local computer — This keeps only the local round of play.
+- chess wall rules — This keeps only the local round of play.
+- chess wall help — This keeps only the local round of play.
+- chess plain puzzle strings — This keeps only the local round of play.
+- chess puzzle rules — This keeps only the local round of play.
+- chess synthetic names — Player labels are synthetic and stay local.
+- chess fixed puzzle sets — This keeps only the local round of play.
+- chess random puzzle choice — This keeps only the local round of play.
+- chess no dated puzzle — There are no date-driven challenges.
+- chess puzzle progress write — Play totals and rewards are not kept.
+- chess puzzle result — This keeps only the local round of play.
+- chess puzzle banner — This keeps only the local round of play.
+- chess result rewards — Play totals and rewards are not kept.
+- chess new puzzle action — This keeps only the local round of play.
+- chess puzzle save data — Only current board and choice state may survive.
+- chess puzzle restore guard — Only current board and choice state may survive.
+- chess puzzle restore call — Only current board and choice state may survive.
+- chess challenge entry — There are no date-driven challenges.
+- chess restore level — Only current board and choice state may survive.
+- chess remove name editor — Player labels are synthetic and stay local.
+- chess no rename function — Player labels are synthetic and stay local.
+- chess no rename affordance — Player labels are synthetic and stay local.
+- blockdrop canonical — The frame has no route to another page.
+- blockdrop language — This copy is English only.
+- blockdrop title — This copy is English only.
+- blockdrop translated name — Player labels are synthetic and stay local.
+- blockdrop stylesheet — The local house appearance takes precedence.
+- blockdrop last stylesheet — The local house appearance takes precedence.
+- blockdrop body — This keeps only the local round of play.
+- blockdrop card board at the right — This keeps only the local round of play.
+- blockdrop pieces column on the left — This keeps only the local round of play.
+- blockdrop board at the right — This keeps only the local round of play.
+- blockdrop taps count on the board — Play totals and rewards are not kept.
+- blockdrop challenge label — There are no date-driven challenges.
+- blockdrop challenge address — There are no date-driven challenges.
+- blockdrop round creation — This keeps only the local round of play.
+- blockdrop selected mode — This keeps only the local round of play.
+- blockdrop challenge restart comment — There are no date-driven challenges.
+- blockdrop restart — This keeps only the local round of play.
+- blockdrop challenge banner — There are no date-driven challenges.
+- blockdrop banner end — This keeps only the local round of play.
+- blockdrop mode change — This keeps only the local round of play.
+- blockdrop four line event — This keeps only the local round of play.
+- blockdrop reward calculation — Play totals and rewards are not kept.
+- blockdrop round mode — This keeps only the local round of play.
+- blockdrop result rewards — Play totals and rewards are not kept.
+- blockdrop share data — This keeps only the local round of play.
+- blockdrop next round — This keeps only the local round of play.
+- blockdrop board save — Only current board and choice state may survive.
+- blockdrop challenge entry — There are no date-driven challenges.
+- blockdrop first round — This keeps only the local round of play.
+- jigsaw canonical — The frame has no route to another page.
+- jigsaw language — This copy is English only.
+- jigsaw title — This copy is English only.
+- jigsaw translated name — Player labels are synthetic and stay local.
+- jigsaw stylesheet — The local house appearance takes precedence.
+- jigsaw last stylesheet — The local house appearance takes precedence.
+- jigsaw body — This keeps only the local round of play.
+- jigsaw plain help — This keeps only the local round of play.
+- jigsaw all pieces in view: styles — This keeps only the local round of play.
+- jigsaw room under the frame — This keeps only the local round of play.
+- jigsaw two rows — This keeps only the local round of play.
+- jigsaw lift any way — This keeps only the local round of play.
+- jigsaw plain rules — This keeps only the local round of play.
+- jigsaw fingertip piece count — Play totals and rewards are not kept.
+- jigsaw size constant — This keeps only the local round of play.
+- jigsaw size export — This keeps only the local round of play.
+- jigsaw river description — This keeps only the local round of play.
+- jigsaw rain description — This keeps only the local round of play.
+- jigsaw result strings — This keeps only the local round of play.
+- jigsaw previous time string — This keeps only the local round of play.
+- jigsaw plain rules — This keeps only the local round of play.
+- jigsaw challenge address — There are no date-driven challenges.
+- jigsaw saved gallery — Only current board and choice state may survive.
+- jigsaw default twelve pieces — This keeps only the local round of play.
+- jigsaw new picture button — This keeps only the local round of play.
+- jigsaw mode chooser — This keeps only the local round of play.
+- jigsaw result and history — Play totals and rewards are not kept.
+- jigsaw board save — Only current board and choice state may survive.
+- jigsaw random picture — This keeps only the local round of play.
+- jigsaw board start — This keeps only the local round of play.
+- jigsaw no date field — This keeps only the local round of play.
+- jigsaw new picture guard — This keeps only the local round of play.
+- jigsaw resize chooser — This keeps only the local round of play.
+- jigsaw restore filter — Only current board and choice state may survive.
+- jigsaw resume board — This keeps only the local round of play.
+- jigsaw challenge entry — There are no date-driven challenges.
+- piano canonical — The frame has no route to another page.
+- piano language — This copy is English only.
+- piano title — This copy is English only.
+- piano translated name — Player labels are synthetic and stay local.
+- piano stylesheet — The local house appearance takes precedence.
+- piano last stylesheet — The local house appearance takes precedence.
+- piano body — This keeps only the local round of play.
+- piano old visit guard — This keeps only the local round of play.
+- piano practice history write — Play totals and rewards are not kept.
+- piano tune marker — This keeps only the local round of play.
+- piano unsupported colour mix — This keeps only the local round of play.
+- petgame canonical — The frame has no route to another page.
+- petgame language — This copy is English only.
+- petgame title — This copy is English only.
+- petgame translated name — Player labels are synthetic and stay local.
+- petgame stylesheet — The local house appearance takes precedence.
+- petgame last stylesheet — The local house appearance takes precedence.
+- petgame body — This keeps only the local round of play.
+- petgame local sound credit — This keeps only the local round of play.
+- petgame local audio — This keeps only the local round of play.
+- petgame play count read — Play totals and rewards are not kept.
+- petgame play count pointer — Play totals and rewards are not kept.
+- petgame play count keyboard — Play totals and rewards are not kept.
+- petgame no exit lesson — This keeps only the local round of play.
+- petgame first visit lesson — This keeps only the local round of play.
+- petgame count field — Play totals and rewards are not kept.
+- petgame count action — Play totals and rewards are not kept.
+- petgame exit time — This keeps only the local round of play.
+- petgame exit gesture — This keeps only the local round of play.
+- petgame exit exports — This keeps only the local round of play.
+- petgame exit function exports — This keeps only the local round of play.
+- petgame exit markers — This keeps only the local round of play.
+- petgame no corner display — This keeps only the local round of play.
+- petgame running flag — This keeps only the local round of play.
+- petgame running frame — This keeps only the local round of play.
+- petgame no corner touch — This keeps only the local round of play.
+- petgame resume frame — This keeps only the local round of play.
+- petgame pause hook — This keeps only the local round of play.
+- petgame page restore — Only current board and choice state may survive.
+- petgame help keys — This keeps only the local round of play.
+- petgame help lesson action — This keeps only the local round of play.
+- petgame first visit lesson art — This keeps only the local round of play.
+- petgame first visit popup — This keeps only the local round of play.
+- motorush canonical — The frame has no route to another page.
+- motorush language — This copy is English only.
+- motorush title — This copy is English only.
+- motorush translated name — Player labels are synthetic and stay local.
+- motorush stylesheet — The local house appearance takes precedence.
+- motorush last stylesheet — The local house appearance takes precedence.
+- motorush body — This keeps only the local round of play.
+- motorush layout — This keeps only the local round of play.
+- motorush English words — This keeps only the local round of play.
+- motorush source comments for removed features — This keeps only the local round of play.
+- motorush no close pass constants — This keeps only the local round of play.
+- motorush free bikes — This keeps only the local round of play.
+- motorush scene colours — This keeps only the local round of play.
+- motorush race finish only — This keeps only the local round of play.
+- motorush no nitro purchase engine — This keeps only the local round of play.
+- motorush new ride signature — This keeps only the local round of play.
+- motorush pick any bike — This keeps only the local round of play.
+- motorush initial state — Play totals and rewards are not kept.
+- motorush no close pass state — Play totals and rewards are not kept.
+- motorush race setup — This keeps only the local round of play.
+- motorush race rival — This keeps only the local round of play.
+- motorush game creation — This keeps only the local round of play.
+- motorush car state — Play totals and rewards are not kept.
+- motorush distance points — Play totals and rewards are not kept.
+- motorush no chain clock — This keeps only the local round of play.
+- motorush no close pass tracking — This keeps only the local round of play.
+- motorush no close pass reward — Play totals and rewards are not kept.
+- motorush no run restoration engine — This keeps only the local round of play.
+- motorush engine exports — This keeps only the local round of play.
+- motorush no dated address — There are no date-driven challenges.
+- motorush simple run state — Play totals and rewards are not kept.
+- motorush no milestone state — Play totals and rewards are not kept.
+- motorush no buy control — This keeps only the local round of play.
+- motorush steering controls — This keeps only the local round of play.
+- motorush fresh level each open — This keeps only the local round of play.
+- motorush free bike selection — This keeps only the local round of play.
+- motorush no purchase and dated weather — There are no date-driven challenges.
+- motorush no dated road seed — There are no date-driven challenges.
+- motorush bike choice — This keeps only the local round of play.
+- motorush road creation — This keeps only the local round of play.
+- motorush reset plain run — This keeps only the local round of play.
+- motorush no run save — Only current board and choice state may survive.
+- motorush no best helper — Play totals and rewards are not kept.
+- motorush settings available — This keeps only the local round of play.
+- motorush settings without dated ride — There are no date-driven challenges.
+- motorush free bike rows — This keeps only the local round of play.
+- motorush no close pass page event — This keeps only the local round of play.
+- motorush no bought boost — This keeps only the local round of play.
+- motorush no vibration on crash — This keeps only the local round of play.
+- motorush no vibration on loss — This keeps only the local round of play.
+- motorush no vibration on finish — This keeps only the local round of play.
+- motorush no long ride reward — Play totals and rewards are not kept.
+- motorush simple result — This keeps only the local round of play.
+- motorush width follows road space — This keeps only the local round of play.
+- motorush road fills its box — This keeps only the local round of play.
+- motorush floor follows both axes — This keeps only the local round of play.
+- motorush canvas fills box — This keeps only the local round of play.
+- motorush screen font floor — The local house appearance takes precedence.
+- motorush hud floor argument — This keeps only the local round of play.
+- motorush hud floor signature — This keeps only the local round of play.
+- motorush score panel font — The local house appearance takes precedence.
+- motorush score label floor — This keeps only the local round of play.
+- motorush score number position — This keeps only the local round of play.
+- motorush bar position — This keeps only the local round of play.
+- motorush bar flash position — This keeps only the local round of play.
+- motorush bolt position — This keeps only the local round of play.
+- motorush speed panel height — This keeps only the local round of play.
+- motorush speed centre — This keeps only the local round of play.
+- motorush speed label floor — This keeps only the local round of play.
+- motorush level font floor — The local house appearance takes precedence.
+- motorush level panel — This keeps only the local round of play.
+- motorush level lettering — This keeps only the local round of play.
+- motorush no chain badge — This keeps only the local round of play.
+- motorush race distance font floor — The local house appearance takes precedence.
+- motorush race distance panel — This keeps only the local round of play.
+- motorush race distance lettering — This keeps only the local round of play.
+- motorush level pop separation — This keeps only the local round of play.
+- motorush boost pop separation — This keeps only the local round of play.
+- motorush no dated progress — There are no date-driven challenges.
+- motorush page scene — This keeps only the local round of play.
+- motorush pop font floor — The local house appearance takes precedence.
+- motorush pedal floor argument — This keeps only the local round of play.
+- motorush waiting font floor — The local house appearance takes precedence.
+- motorush pedal floor signature — This keeps only the local round of play.
+- motorush gas font floor — The local house appearance takes precedence.
+- motorush no share picture — This keeps only the local round of play.
+- motorush simple top row — This keeps only the local round of play.
+- motorush no pause save — Only current board and choice state may survive.
+- motorush pause kit sound — This keeps only the local round of play.
+- motorush no nitro purchase page — This keeps only the local round of play.
+- motorush road input target — This keeps only the local round of play.
+- motorush no sound unlock — This keeps only the local round of play.
+- motorush road pointer stays — Play totals and rewards are not kept.
+- motorush road tap no steering — This keeps only the local round of play.
+- motorush road context menu — This keeps only the local round of play.
+- motorush no purchase key — This keeps only the local round of play.
+- motorush arrow input — This keeps only the local round of play.
+- motorush no away save — Only current board and choice state may survive.
+- motorush help without purchase and tutorial — Play must open without a blocking first-visit flow.
+- motorush fresh run only — This keeps only the local round of play.
+- motorush can sound name — Player labels are synthetic and stay local.
+- motorush no close pass comment — This keeps only the local round of play.
+- motorush no dated weather comment — There are no date-driven challenges.
+- motorush race comment — This keeps only the local round of play.
+- motorush race progress comment — Play totals and rewards are not kept.
+- motorush race finish drawing — This keeps only the local round of play.
+- motorush car pickup marker — This keeps only the local round of play.
+- motorush score value floor — This keeps only the local round of play.
+- motorush speed value floor — This keeps only the local round of play.
+- motorush no unused keyboard help — This keeps only the local round of play.
+- motorush road tap words — This keeps only the local round of play.
+- motorush weather drawing comment — This keeps only the local round of play.
+- motorush bike description comment — This keeps only the local round of play.
+- motorush scene comment — This keeps only the local round of play.
+- motorush weather engine comment — This keeps only the local round of play.
+- motorush no purchase comment fragments — This keeps only the local round of play.
+- motorush floating words comment — This keeps only the local round of play.
+- motorush pedal comment — This keeps only the local round of play.
+- motorush ending timer kept — This keeps only the local round of play.
+- motorush ending timer name — Player labels are synthetic and stay local.
+- motorush new ride drops the old ending — This keeps only the local round of play.
+- motorush pedal let go when away — This keeps only the local round of play.
+- motorush pedal let go when hidden — This keeps only the local round of play.
+- motorush speed unit clear of the dial — This keeps only the local round of play.
+- motorush speed panel height — This keeps only the local round of play.
+- motorush top buttons look — This keeps only the local round of play.
+
+## Inert compatibility callbacks
+
+- Chogan.haptic: no device vibration.
+- Chogan.ui.fly, shake and burst: no overlay animation or persistent state.
+- Chogan.audio.pianoFx and pianoPedal: keep the source's controls callable without external audio processing.
+- The context's save, loadSave and clearSave: no unfinished-board data is stored, because the source save shapes include forbidden totals and elapsed time.
+
+## Changed again for Bohdi's World
+
+The files above are kept as they are in vendor/games-shelf of this site's repository. The site serves them packed, with these additions of its own. The rules of every game are the source's.
+
+- Packing: white space and comments are taken out, and each game is one file. Notices are kept. The message each game sent to the page around it at a touch is left out.
+- Look: this site's colours and lettering (scripts/games-shelf/site-theme.css).
+- Drawing: Mini-Golf, Four in a Row, Bowling, Carrom, Tanks and Block Drop call this site's own drawing for their boards and pieces (scripts/games-shelf/hooks.mjs and kit/art.mjs).
+- Effects: the empty calls for sound, flying pieces, shakes and bursts are filled in by this site (scripts/games-shelf/kit), and a two-player game counts the games won while it stays open.

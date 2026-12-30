@@ -1,0 +1,49 @@
+/* Shared frame layout and controls for the eleven local games. */
+:root{--s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--r-sm:6px;--r-md:8px;--r-lg:8px;--r-pill:8px;--fs-xs:18px;--fs-sm:20px;--fs-md:22px;--fs-lg:26px;--fs-xl:32px;--t-mid:.2s;--ease:ease;--ease-back:ease;--safe-t:0px;--safe-r:0px;--safe-b:0px;--safe-l:0px;--f:system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:var(--f);color:var(--c-text);background:var(--c-bg)}
+button,input,select{font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+canvas{max-width:100%}
+.ch-gamemain{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-3);overflow:hidden;container:game / size}
+.ch-fit{flex:1 1 0;min-height:0;min-width:0;align-self:stretch;container-type:size;display:grid;place-items:center;grid-template:minmax(0,1fr) / minmax(0,1fr);max-height:calc(100cqw / var(--fit-ar,1))}
+.ch-fit>*{width:min(100cqw,100cqh * var(--fit-ar,1));max-width:none}
+.ch-split{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-3)}
+.ch-split>.ch-side{display:contents}
+.ch-split>.ch-side>*{width:100%;max-width:560px}
+.ch-split .ch-above{order:-1}
+@container game (min-aspect-ratio:5 / 4){.ch-split{flex-direction:row}.ch-split>.ch-fit{flex:0 1 auto;height:100%;max-height:none;width:min(100cqh * var(--fit-ar,1),100cqw - 220px)}.ch-split>.ch-side{display:flex;flex-direction:column;gap:var(--s-3);width:210px;max-height:100%;overflow:hidden}.ch-split .ch-above{order:0}}
+.ch-row{display:flex;align-items:center;gap:var(--s-2)}
+.ch-col{display:flex;flex-direction:column;gap:var(--s-2)}
+.ch-center{text-align:center}
+.ch-grow{flex:1}
+.ch-dim{color:var(--c-text-dim)}
+.ch-xs{font-size:var(--fs-xs)}
+.ch-num{font-variant-numeric:tabular-nums}
+.ch-list{display:flex;flex-direction:column;gap:var(--s-2);width:100%}
+.ch-item{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);padding:var(--s-2);border:1px solid var(--c-line);border-radius:var(--r-md)}
+.ch-seg{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s-2)}
+.ch-seg button[aria-pressed="true"]{background:var(--c-accent)!important;color:var(--c-accent-ink)!important}
+.ch-scrim{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:8px;background:var(--c-bg-tint)}
+.ch-modal{width:min(100%,580px);max-height:100%;display:flex;flex-direction:column;gap:var(--s-2);padding:12px;border:2px solid var(--c-line);border-radius:8px;background:var(--c-surface);color:var(--c-text);overflow:auto}
+.ch-modal__head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ch-modal__head h2{margin:0;font-size:var(--fs-lg)}
+.ch-modal__body{overflow:auto;min-height:0;font-size:var(--fs-sm)}
+.ch-modal__actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+/* A game's frame is short: the close and action buttons stand beside the choices, so no row is cut. */
+@media (max-height:560px){.ch-modal{width:min(100%,820px);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);column-gap:12px;row-gap:4px;padding:8px 12px}
+.ch-modal__head{display:contents}
+.ch-modal__head h2{grid-column:1;grid-row:1;align-self:center}
+.ch-modal__head button{grid-column:2;grid-row:1 / 3;justify-self:end}
+.ch-modal__body{grid-column:1;grid-row:2 / 4}
+.ch-modal__actions{grid-column:2;grid-row:3;align-self:end;flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-width:150px}}
+/* A box longer than its frame says so, with a button that moves it on. */
+.ch-scrim .ch-modal .ch-modal__body button.ch-more{position:sticky;bottom:0;display:block;width:100%;min-height:64px;margin-top:8px;border:2px solid var(--c-text);border-radius:var(--r-md);background:var(--c-bg);color:var(--c-text);font:700 18px var(--f)}
+.ch-scrim .ch-modal .ch-modal__body button.ch-more[hidden]{display:none}
+.ch-toast{position:fixed;bottom:75px;left:50%;transform:translateX(-50%);z-index:90;padding:12px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:8px}
+.ch-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:6px;background:var(--c-surface-2)}
+.ch-iconbtn{display:inline-flex;align-items:center;justify-content:center}
+.ch-btn{padding:8px 12px;border:1px solid var(--c-line);border-radius:8px;background:var(--c-surface-2);color:var(--c-text)}
+.ch-btn--primary{background:var(--c-accent);color:var(--c-accent-ink)}
+.ch-board{width:100%;max-width:100%}

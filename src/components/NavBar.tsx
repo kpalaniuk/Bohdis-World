@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Calculator, Brain, Menu, X, Gamepad2, Shield, Clock, LucideIcon } from 'lucide-react';
+import { Home, Calculator, Brain, Menu, X, Gamepad2, Shield, Clock, Users, LucideIcon } from 'lucide-react';
 import { CoinDisplay } from './ui/CoinDisplay';
 import { UserButton } from './auth/UserButton';
 import { useGameStore } from '@/stores/gameStore';
@@ -21,6 +21,7 @@ const navLinks: NavLink[] = [
   { href: '/calculator', label: 'Calc', icon: Calculator },
   { href: '/math', label: 'Math', icon: Brain },
   { href: '/game', label: 'Game', icon: Gamepad2 },
+  { href: '/games', label: '2P', icon: Users },
   { href: '/pixel-clock', label: 'Clock', icon: Clock },
 ];
 
@@ -188,4 +189,3 @@ export function NavBar() {
 }
 
 export default NavBar;
-
