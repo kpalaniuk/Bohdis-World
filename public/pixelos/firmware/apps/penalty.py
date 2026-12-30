@@ -1,32 +1,170 @@
-# penalty.py - PENALTY SHOOTOUT. You (FC Balboa blue) vs the computer. 5 kicks each.
+# penalty.py - PENALTY SHOOTOUT. 1 player against the computer, or 2 players on one screen.
+# Swap kicker and goalie after every kick. Best of 5, then sudden death.
 #
-# SHOOTING: the target slides across the goal. Press B or A to shoot where it is!
-#           Corners are hard to save... but too far and you hit the post.
-# SAVING:   watch the striker. The moment the ball is kicked ("!"), dive:
-#           LEFT / RIGHT (or L / R, or tilt the clock!), or UP to stay in the middle.
-#           Dive too early and the striker shoots the other way.
-# BIG GREEN BUTTONS: 1 = shoot, 1 / 2 = dive left / right. Tap 1 twice at the end = again.
+# KICKER: 1. Stop the sliding marker with B or A. Everybody sees this. GREEN = hard and into the
+#            corner, YELLOW = okay, RED = slow, and it often misses.
+#         2. Then you run up. SECRETLY hold the d-pad: LEFT RIGHT UP DOWN or a corner. What you hold
+#            (or pressed last) when the foot hits the ball counts. So change your mind, or fake!
+#         You have 8 seconds. Too slow = a weak kick.
+# GOALIE: dive with the d-pad, or with Y A X B (left right up down), or with L / R.
+#         BOTH hands the same way = BIG DIVE. It reaches the post, but it is slower and you can't
+#         change it. A one-hand dive can be changed once.
+#         Dive before the kick and the kicker sees it!
+# 1 PLAYER: tilt the clock left / right to dive too. The computer gets better when you win.
+# BIG GREEN BUTTONS (1 player): kicking 2 = aim, 1 = kick. Goalie 1 / 2 = big dive left / right.
 import random
 from pixelos.font import BIG
-from pixelos.gfx import WHITE, BLUE
+from pixelos.gfx import WHITE, BLUE, YELLOW, mix
 from pixelos import ui
 
+# ---- change these to make your own rules!
+KICKS = 5
+SHOT_CLOCK = 8.0             # s to stop the marker
+RUN_UP = 0.9                 # s from stopping the marker to the kick
+FLY = (1.00, 0.72, 0.60)     # s in the air: red, yellow, green. Less than 0.6: nobody can react
+GREEN_W, YELLOW_W = 2, 7     # how far from the middle of the meter still counts (LEDs)
+JOIN = 0.2                   # s: both hands this close together = one dive
+STRETCH = (0.12, 0.30)       # s until a one-hand / two-hand dive is all the way out
+GET_UP = (0.55, 1.6)         # s on the grass after diving before the kick
+LAG = (0.07, 0.10)           # s: a press gets here a bit late (1 pad / 2 pads taking turns)
+
 POST_L, POST_R, BAR_Y, LINE_Y = 10, 53, 12, 30
-SPOT = (32, 52)
-ZONES = {"LEFT": (13, 28), "MID": (26, 38), "RIGHT": (36, 51)}   # where a keeper's dive reaches
-KEEPER = ["..f..", ".fff.", "99999", "9.9.9", "..9..", ".9.9.", ".9.9."]
-KEEPER_DIVE = ["f9999999", ".f99999."]
-STRIKER = ["..4..", ".fff.", "ccccc", "c.c.c", "..7..", ".7.7.", ".f.f."]
-CPU_STRIKER = ["..4..", ".fff.", "88888", "8.8.8", "..7..", ".7.7.", ".f.f."]
-BALL = [".7.", "757", ".7."]
-LAG = 0.06            # s: a press gets here a bit late, so shoot from where the target was
-FASTEST = 0.6         # s: the quickest a ball flies. Less than this and nobody can react
+SPOT = (31, 46)
+BAR_X, BAR_W = 9, 45         # the meter
+RED, GREEN, GOLD = 0xFF3030, 0x00E436, 0xFFEC27
+GRADES = (("OOPS!", RED), ("OKAY", GOLD), ("PERFECT!", GREEN))
+
+# What the goalie covers: (left, top, right, bottom). Left side only; the right is its mirror.
+STAND = (28, 19, 35, 26)     # (a low ball goes through the legs)
+REACH = {
+    (-1, 0): ((15, 19, 28, 25), (11, 18, 28, 26)),       # (one hand, both hands)
+    (-1, -1): ((16, 16, 28, 23), (11, 13, 28, 23)),
+    (-1, 1): ((16, 22, 28, 29), (11, 21, 28, 30)),
+    (0, -1): ((26, 17, 37, 27), (22, 13, 41, 26)),
+    (0, 1): ((25, 20, 38, 30), (21, 19, 42, 30)),
+}
+AIMS = ((-1, 0), (-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1))
+ARROWS = {"LEFT": (-1, 0), "RIGHT": (1, 0), "UP": (0, -1), "DOWN": (0, 1)}
+RIGHT_HAND = {"Y": (-1, 0), "A": (1, 0), "X": (0, -1), "B": (0, 1), "L": (-1, 0), "R": (1, 0)}
+
+GOALIE = ("...ff...", "...ff...", "7.cccc.7", "cccccccc", "..cccc..", "..cccc..",
+          "..5555..", "..5..5..", "..5..5..", "..5..5..", ".77..77.")
+JUMPER = ("77....77", "cc.ff.cc", ".ccffcc.", "..cccc..", "..cccc..", "..cccc..",
+          "..5555..", "..5..5..", ".55..55.", ".7....7.")
+CROUCH = ("....ff....", "....ff....", "..cccccc..", ".cccccccc.", "cc.cccc.cc", "77.5555.77", ".55555555.",
+          ".77.55.77.")
+KICKER = (("..44..", "..ff..", ".cccc.", "cccccc", "c.cc.c", "..cc..", ".7777.", ".7..7.", ".f..f.", ".5..5."),
+          ("..44..", "..ff..", ".cccc.", "cccccc", "c.cc.c", "..cc..", ".7777.", ".7..ff", ".f..5.", ".5...."))
+BALL = (".7.", "757", ".7.")
+CUP = ("aaaaaaa", "a7aaaaa", ".aaaaa.", "..aaa..", "...a...", "..aaa..", ".aaaaa.")
+
+
+def shirt(rows, c):
+    return [r.replace("c", c) for r in rows]
+
+
+def spot_for(aim, grade):
+    """Where a kick goes if it is on target."""
+    dx, dy = aim
+    r = random.randint
+    x = 31 + r(0, 1)
+    if dx:
+        x = (r(17, 21), r(15, 17), 13)[grade]
+        if dx > 0:
+            x = 63 - x
+    if dy < 0:
+        y = (r(18, 20), r(16, 18), 15)[grade]
+    elif dy > 0:
+        y = (r(26, 27), r(26, 28), 29)[grade]
+    else:
+        y = r(21, 23)
+    return x, y
+
+
+class Goalie:
+    """The goalie's body: where the hands are, and which buttons made it dive."""
+
+    def __init__(self):
+        self.t = 0
+        self.stand()
+
+    def stand(self):
+        self.dive = None              # (dx, dy)
+        self.big = False
+        self.start = 0                # when this dive began
+        self.first = None             # the hand that moved first: 0 = d-pad, 1 = the other
+        self.hands = [set(), set()]
+        self.changed = False
+        self.old = STAND
+
+    def box(self, t=None):
+        """What the goalie covers right now (or at time t)."""
+        if self.dive is None:
+            return STAND
+        dx, dy = self.dive
+        a, b, c, d = REACH[(-abs(dx), dy)][self.big]
+        if dx > 0:
+            a, c = 63 - c, 63 - a
+        f = ((self.t if t is None else t) - self.start) / STRETCH[self.big]
+        f = 0 if f < 0 else (1 if f > 1 else f)
+        return tuple([p + (q - p) * f for p, q in zip(self.old, (a, b, c, d))])
+
+    def stops(self, x, y):
+        a, b, c, d = self.box()
+        return a - 1 <= x <= c + 1 and b - 1 <= y <= d + 1      # (1 = half a ball)
+
+    def go(self, dive, big=False):
+        self.dive, self.big, self.start = dive, big, self.t
+
+    def press(self, new):
+        """new = [arrows, right-hand directions] pressed this frame. True = a new dive."""
+        if not new[0] and not new[1]:
+            return False
+        fresh = self.dive is None
+        if not fresh and self.t - self.start > JOIN:
+            # too late to join in. One hand: you may change it once.
+            if self.big or self.changed or self.meant(new)[0] in (None, self.dive):
+                return False
+            self.old = self.box()
+            self.hands, self.first = [set(), set()], None
+            self.changed = fresh = True
+        if self.first is None:
+            self.first = 0 if new[0] else 1
+        self.hands[0] |= new[0]
+        self.hands[1] |= new[1]
+        dive, big = self.meant(self.hands)
+        if dive is None:
+            if fresh:
+                self.stand()
+            return False
+        if fresh:
+            self.start = self.t
+        self.dive, self.big = dive, big and not self.changed
+        return fresh
+
+    def meant(self, hands):
+        """Two hands -> ((dx, dy), both the same way?). They disagree? The first one wins."""
+        way = [(sum([d[0] for d in h]), sum([d[1] for d in h])) for h in hands]
+        way = [(max(-1, min(1, x)), max(-1, min(1, y))) for x, y in way]
+        a, b = way if not self.first else (way[1], way[0])
+        d = (a[0] or b[0], a[1] or b[1])
+        if d == (0, 0):
+            return None, False
+        k = 0 if d[0] else 1
+        return d, a[k] == b[k]
+
+    def tick(self, dt, kicked):
+        self.t += dt
+        if self.dive and not kicked and self.t - self.start > STRETCH[self.big] + GET_UP[self.big]:
+            self.stand()
 
 
 class App:
-    HELP = (("B OR A", "SHOOT"), ("LEFT RIGHT", "DIVE"), ("UP", "STAY MIDDLE"), ("TILT IT", "DIVE TOO"),
-            ("BEST OF", "5 KICKS"))
-    TILT = False     # switched on only while you are the keeper (reading it takes time)
+    HELP = (("HOLD D-PAD", "AIM"), ("", "(SECRETLY!)"), ("B OR A", "KICK"), ("GREEN", "HARD SHOT"),
+            ("D-PAD", "DIVE"), ("Y A X B", "DIVE TOO"), ("L R", "DIVE TOO"), ("2 HANDS", "BIG DIVE"),
+            ("TILT", "DIVE (1P)"), ("BEST OF", "5 KICKS"))
+    ARCADE = True
+    TILT = False     # switched on only while you are the goalie against the computer
     NAME = "PENALTY"
     COLOR = 0x00E436
     ICON = [
@@ -49,287 +187,550 @@ class App:
     ]
 
     def start(self, ctx):
-        self.state = "title"
-        self.t = 0
-        self.you, self.cpu = [], []       # True = goal, False = no goal
-        self.best = ctx.high("penalty", "wins")     # (wins are saved the moment you win)
-        ui.listen_to_all(self)
+        self.players = 2 if ctx.connected(1) and ctx.connected(2) else 1
+        self.msg = None
+        self.big = False              # 1 player: playing with the big green buttons?
+        self.first = 1                # who kicks first in the next game (they take turns)
+        self.easier = 0               # lost against the computer? it goes easier on you
+        self.wins = ctx.high("penalty", "wins")
+        self.goals = ([], [])         # True = goal, for P1 and P2 (or you and the computer)
+        self.kicker = 0
+        self.hold = 0                 # s to get ready again after a pause
+        self.set_state("title")
 
     # ---------------------------------------------------------------- helpers
-    def rnd(self):
-        return len(self.cpu) + 1
-
-    def set_state(self, s):
+    def set_state(self, s, t=0):
         self.state = s
-        self.t = 0
-        self.TILT = s in ("wait_kick", "save")
+        self.t = t
         if s in ("title", "end"):
             ui.listen_to_all(self)
+            self.TILT = False
 
-    # ---------------------------------------------------------------- logic
-    def update(self, ctx, inp, dt):
-        self.t += dt
-        s = self.state
-        if s != "end":
-            ui.follow(self, inp)
-        if s == "title":
-            if inp.hit("B") or inp.hit("A") or inp.hit("START") or inp.arcade.hit("B1"):
-                self.kick_off()
-            elif inp.hit("Y"):
-                return "menu"
-        elif s == "aim":
-            speed = 38 + 7 * len(self.you)               # pixels per second, faster each kick
-            self.aim += self.aim_dir * speed * dt
-            if self.aim > POST_R + 4:
-                self.aim, self.aim_dir = POST_R + 4, -1
-            if self.aim < POST_L - 4:
-                self.aim, self.aim_dir = POST_L - 4, 1
-            if inp.hit("B") or inp.hit("A") or inp.arcade.hit("B1"):
-                self.shoot(ctx)
-        elif s == "fly":
-            if self.t >= 0.5:
-                self.finish_shot(ctx)
-        elif s == "wait_kick":
-            dive = self.read_dive(inp)
-            if dive and not self.early:
-                self.early = dive                  # dived before the kick!
-            if self.t >= self.kick_at:
-                self.kick(ctx)
-        elif s == "save":
-            dive = self.read_dive(inp)
-            if dive and not self.dive:
-                self.dive = dive
-                self.react_ms = int(self.t * 1000)
-            if self.t >= self.travel:
-                self.finish_save(ctx)
-        elif s == "result":
-            if self.t > 1.4:
-                self.next_turn(ctx)
-        elif s == "end":
-            if self.t > 1.5 and (inp.hit("B") or inp.hit("A") or inp.hit("START") or inp.arcade.double("B1")):
-                ui.follow(self, inp)
-                self.kick_off()
-            elif self.t > 1.5 and inp.hit("Y"):
-                self.set_state("title")
-        return None
+    def level(self):
+        return max(0, min(6, self.wins - self.easier))
 
-    def read_dive(self, inp):
-        if inp.hit("LEFT") or inp.hit("L") or inp.tilt.hit("LEFT") or inp.arcade.hit("B1"):
-            return "LEFT"
-        if inp.hit("RIGHT") or inp.hit("R") or inp.tilt.hit("RIGHT") or inp.arcade.hit("B2"):
-            return "RIGHT"
-        if inp.hit("UP") or inp.hit("B") or inp.hit("A"):
-            return "MID"
-        return None
+    def cpu(self, who):
+        return self.players == 1 and who == 1
 
-    def kick_off(self):
-        self.you, self.cpu = [], []
-        self.begin_shot()
+    def name(self, who):
+        return ("BLUE", "YELLOW")[who]
 
-    def begin_shot(self):
-        self.aim = 32.0
-        self.aim_dir = 1 if random.randint(0, 1) else -1
-        self.set_state("aim")
+    def color(self, who):
+        return RED if self.cpu(who) else (BLUE, YELLOW)[who]
 
-    def shoot(self, ctx):
-        x = self.aim - self.aim_dir * (38 + 7 * len(self.you)) * LAG
-        x = min(x, 2 * (POST_R + 4) - x)           # it had just bounced off the side
-        x = max(x, 2 * (POST_L - 4) - x)
-        self.target = int(x)
-        self.target_y = random.randint(BAR_Y + 3, LINE_Y - 4)
-        # the computer keeper guesses: sometimes it reads your shot
-        side = "LEFT" if self.target < 26 else ("RIGHT" if self.target > 38 else "MID")
-        if random.random() < 0.35:
-            self.cpu_dive = side
-        else:
-            self.cpu_dive = ("LEFT", "MID", "RIGHT")[random.randint(0, 2)]
-        ctx.sound.tune([(16, 60)], "noise")
-        self.set_state("fly")
+    def shirt(self, who):
+        return "8" if self.cpu(who) else "ca"[who]
 
-    def finish_shot(self, ctx):
-        x = self.target
-        if x <= POST_L or x >= POST_R:
-            self.msg, ok = ("POST!" if x in (POST_L, POST_R) else "WIDE!"), False
-        else:
-            lo, hi = ZONES[self.cpu_dive]
-            ok = not (lo <= x <= hi)
-            self.msg = "GOAL!" if ok else "SAVED!"
-        self.you.append(ok)
-        self.result_side = "you"
-        self.sound_result(ctx, ok)
-        self.set_state("result")
+    def meter(self, t):
+        """Where the marker is: 0 = the left end, 1 = the right end."""
+        n = min(4, len(self.goals[0]))
+        f = (max(0, t) / (1.0 - 0.05 * n) + self.meter_from) % 2
+        return f if f <= 1 else 2 - f
 
-    def begin_save(self):
-        self.kick_at = random.randint(6, 16) / 10     # run-up time (s)
-        self.early = None
-        self.dive = None
-        self.react_ms = None
-        self.set_state("wait_kick")
+    # ---------------------------------------------------------------- the order of things
+    def begin(self, ctx, inp):
+        if self.players == 2:
+            n = ui.missing_pad(ctx)
+            if n:
+                self.msg = "PLUG IN PAD {}".format(n)
+                ctx.sound.ui("error")
+                if self.state != "title":
+                    self.set_state("title")
+                return
+        self.msg = None
+        self.big = inp.arcade.any_hit()
+        self.one_pad = None if self.big or self.players == 2 else (ui.who(inp) or 1)
+        self.ARCADE = self.players == 1       # 2 players: the pads get all the time
+        self.goals = ([], [])
+        self.kicker = 0 if self.players == 1 else 1 - self.first
+        self.first = self.kicker
+        self.big_aim = 0
+        self.begin_turn()
 
-    def kick(self, ctx):
-        # ball flies faster every round
-        self.travel = max(FASTEST, 0.95 - 0.08 * (self.rnd() - 1))
-        sides = ["LEFT", "MID", "RIGHT"]
-        if self.early:                   # the striker saw you move: shoots the other way
-            sides.remove(self.early)
-            self.dive = self.early
-        side = sides[random.randint(0, len(sides) - 1)]
-        lo, hi = ZONES[side]
-        if side == "MID":
-            self.target = random.randint(29, 35)
-        elif side == "LEFT":
-            self.target = random.randint(lo + 1, 22)
-        else:
-            self.target = random.randint(42, hi - 1)
-        self.target_y = random.randint(BAR_Y + 3, LINE_Y - 4)
-        self.shot_side = side
-        if random.random() < 0.08:       # even pros miss sometimes
-            self.target = POST_L - 2 if side == "LEFT" else POST_R + 2
-        ctx.sound.tune([(16, 60)], "noise")
-        self.set_state("save")
+    def begin_turn(self):
+        self.goalie = Goalie()
+        self.aim = None               # the kicker's secret
+        self.less = 0                 # how long fewer arrows were held than before
+        self.grade = None
+        self.stopped = 0
+        self.meter_from = random.randint(0, 1)
+        self.cpu_wait = random.randint(8, 22) / 10
+        self.cpu_plan = None
+        self.beat = 0
+        self.locked = False
+        self.lost = None
+        self.hold = 0
+        self.TILT = self.cpu(self.kicker)
+        self.set_state("ready")
 
-    def finish_save(self, ctx):
-        x = self.target
-        if x <= POST_L or x >= POST_R:
-            goal, self.msg = False, "MISSED!"
-        else:
-            dive = self.dive or "MID"
-            lo, hi = ZONES[dive]
-            goal = not (lo <= x <= hi)
-            self.msg = "GOAL..." if goal else "SAVED!"
-        self.cpu.append(goal)
-        self.result_side = "cpu"
-        self.sound_result(ctx, not goal)
-        self.set_state("result")
-
-    def sound_result(self, ctx, good):
-        if good:
-            ctx.sound.ui("score")
-        else:
-            ctx.sound.ui("error")
+    def decided(self):
+        """Nobody can catch up any more? -> True"""
+        a, b = self.goals
+        na, nb, ga, gb = len(a), len(b), sum(a), sum(b)
+        if na >= KICKS and nb >= KICKS:
+            return na == nb and ga != gb
+        return ga > gb + max(0, KICKS - nb) or gb > ga + max(0, KICKS - na)
 
     def next_turn(self, ctx):
-        y, c = sum(self.you), sum(self.cpu)
-        n = len(self.cpu)
-        if len(self.you) > len(self.cpu):
-            return self.begin_save()
-        # after 5 each (or sudden death pairs) - is it decided?
-        if n >= 5 and y != c:
+        if self.decided():
             return self.end(ctx)
-        self.begin_shot()
+        self.kicker = 1 - self.kicker
+        self.begin_turn()
 
     def end(self, ctx):
         self.set_state("end")
-        self.won = sum(self.you) > sum(self.cpu)
-        if self.won:
-            ctx.set_high("penalty", ctx.high("penalty", "wins") + 1, "wins")
-            ctx.sound.ui("win")
+        self.winner = 0 if sum(self.goals[0]) > sum(self.goals[1]) else 1
+        if self.players == 1:
+            if self.winner == 0:
+                self.easier = 0
+                self.wins = ctx.high("penalty", "wins") + 1
+                ctx.set_high("penalty", self.wins, "wins")
+            else:
+                self.easier += 1
+        ctx.sound.ui("lose" if self.cpu(self.winner) else "win")
+
+    # ---------------------------------------------------------------- pause: nobody may win by it
+    def paused(self, ctx):
+        if self.state == "fly" and not self.locked and not self.cpu(1 - self.kicker):
+            pads = ctx.inputs.players
+            pad = pads[1 - self.kicker] if self.players == 2 else pads[(getattr(self, "one_pad", None) or 1) - 1]
+            # the goalie stopped the game to look at the ball: no new dive after that
+            self.locked = "START" in pad.eaten or "SELECT" in pad.eaten
+
+    def resumed(self, ctx):
+        if self.state in ("aim", "run", "fly"):
+            self.hold = 1.0
+
+    # ---------------------------------------------------------------- logic
+    def update(self, ctx, inp, dt):
+        s = self.state
+        if s == "title":
+            return self.update_title(ctx, inp, dt)
+        if s == "end":
+            self.t += dt
+            if self.t > 1.5 and (inp.hit("B") or inp.hit("A") or inp.hit("START") or inp.arcade.double("B1")):
+                self.begin(ctx, inp)
+            elif self.t > 1.5 and inp.hit("Y"):
+                self.set_state("title")
+            return None
+        if self.players == 1:                        # listen most to what you are using
+            n = ui.who(inp)
+            if n:
+                self.one_pad, self.big = n, False
+            elif inp.arcade.any_hit():
+                self.one_pad, self.big = None, True
+        elif s in ("ready", "aim", "run"):           # (a ball in the air just lands)
+            n = ui.missing_pad(ctx)
+            if n:
+                self.lost = n
+                return None
+            if self.lost:                            # it's back: this kick starts again
+                self.begin_turn()
+                return None
+        if s != "result":
+            self.watch_kicker(inp, dt)
+        if self.hold > 0:
+            self.hold -= dt
+            return None
+        self.t += dt
+        if s == "ready":
+            if self.t >= 1.6:
+                self.set_state("aim")
+        elif s == "aim":
+            self.goalie.tick(dt, False)
+            self.watch_goalie(inp)
+            self.do_aim(ctx, inp)
+        elif s == "run":
+            self.goalie.tick(dt, False)
+            self.watch_goalie(inp)
+            n = int(self.t / 0.3)
+            if n > self.beat:                        # boom... boom...
+                self.beat = n
+                if n < 3:
+                    ctx.sound.tune([(98 + 18 * n, 60)], "soft")
+            if self.t >= RUN_UP:
+                self.kick(ctx, self.t - RUN_UP)
+        elif s == "fly":
+            self.goalie.tick(dt, True)
+            if not self.locked:
+                self.watch_goalie(inp)
+            if self.cpu_plan and self.t >= self.cpu_plan[0]:
+                self.goalie.go(*self.cpu_plan[1:])
+                self.cpu_plan = None
+            if self.t >= self.travel:
+                self.land(ctx)
+        elif s == "result":
+            if self.t > 1.8 or (self.t > 0.9 and (inp.hit("B") or inp.hit("A") or inp.arcade.hit("B1"))):
+                self.next_turn(ctx)
+        return None
+
+    def update_title(self, ctx, inp, dt):
+        self.t += dt
+        if inp.rep("LEFT") or inp.rep("RIGHT") or inp.arcade.hit("B2"):
+            self.players = 3 - self.players
+            self.msg = None
+            ctx.sound.ui("move")
+        if inp.hit("B") or inp.hit("A") or inp.hit("START") or inp.arcade.hit("B1"):
+            self.first = 1
+            self.begin(ctx, inp)
+        elif inp.hit("Y"):
+            return "menu"
+        return None
+
+    def pad_of(self, inp, who):
+        return inp.players[who if self.players == 2 else (self.one_pad or 1) - 1]
+
+    def watch_kicker(self, inp, dt):
+        """Remember what the kicker holds or pressed last. Never show it, never make a sound!"""
+        if self.cpu(self.kicker) or self.state == "fly":
+            return
+        if self.players == 1 and inp.arcade.hit("B2"):
+            self.big_aim = (self.big_aim + 1) % len(AIMS)
+        if self.big:
+            self.aim = AIMS[self.big_aim]
+            return
+        pad = self.pad_of(inp, self.kicker)
+        x = y = 0
+        new = False
+        for b, d in ARROWS.items():
+            if pad.down(b):
+                x, y = x + d[0], y + d[1]
+                new = new or pad.hit(b)
+        if (x, y) == (0, 0) or (x, y) == self.aim:
+            self.less = 0
+        elif new or self.aim is None:
+            self.aim, self.less = (x, y), 0
+        else:                                        # a thumb leaving a corner lets go of one arrow first
+            self.less += dt
+            if self.less > 0.15:
+                self.aim, self.less = (x, y), 0
+
+    def watch_goalie(self, inp):
+        who = 1 - self.kicker
+        if self.cpu(who):
+            return
+        g = self.goalie
+        if self.players == 1:
+            for b, dx in (("B1", -1), ("B2", 1)):
+                if inp.arcade.hit(b) and g.dive is None:
+                    g.go((dx, 0), True)
+        pad = self.pad_of(inp, who)
+        new = [set([d for b, d in ARROWS.items() if pad.hit(b)]),
+               set([d for b, d in RIGHT_HAND.items() if pad.hit(b)])]
+        if self.players == 1:
+            for b in ("LEFT", "RIGHT"):
+                if inp.tilt.hit(b):
+                    new[1].add(ARROWS[b])
+        g.press(new)
+
+    def do_aim(self, ctx, inp):
+        left = SHOT_CLOCK - self.t
+        if self.cpu(self.kicker):
+            if self.t >= self.cpu_wait:
+                lv = self.level()
+                r = random.random()
+                self.grade = 2 if r < 0.10 + 0.05 * lv else (0 if r > 0.75 + 0.03 * lv else 1)
+                self.stopped = 0.5 + random.choice((-1, 1)) * ((GREEN_W + YELLOW_W) / 2, 1, 0)[self.grade] / BAR_W \
+                    if self.grade else random.choice((0.1, 0.9))
+                self.run_up(ctx)
+            return
+        pad = self.pad_of(inp, self.kicker)
+        if pad.hit("B") or pad.hit("A") or (self.players == 1 and inp.arcade.hit("B1")):
+            self.stopped = self.meter(self.t - LAG[self.players - 1])
+            off = abs(self.stopped - 0.5) * BAR_W
+            self.grade = 2 if off <= GREEN_W + 0.5 else (1 if off <= YELLOW_W + 0.5 else 0)
+            self.run_up(ctx)
+        elif left <= 0:
+            self.stopped, self.grade = self.meter(self.t), 0
+            self.run_up(ctx)
+        elif left < 3 and int(left) != self.beat - 10:
+            self.beat = int(left) + 10
+            ctx.sound.ui("tick")
+
+    def run_up(self, ctx):
+        self.beat = 0
+        ctx.sound.tune([(80, 60)], "soft")
+        self.set_state("run")
+
+    def kick(self, ctx, late=0):
+        self.travel = FLY[self.grade]
+        g = self.goalie
+        if self.cpu(self.kicker):
+            lv = self.level()
+            self.travel *= 1.2 - lv * 0.03
+            ways = list(AIMS) if lv > 1 else [a for a in AIMS if not (a[0] and a[1])]
+            if g.dive and g.t - g.start > 0.25:      # you moved too early: it shoots the other way
+                ways = [a for a in ways if a[0] != g.dive[0]]
+            self.aim = random.choice(ways)
+        aim = self.aim or (0, 0)
+        self.target = spot_for(aim, self.grade)
+        self.miss = None
+        if random.random() < (0.4, 0.05 + (0.04 if aim[1] < 0 else 0), 0)[self.grade]:
+            x, y = self.target
+            if aim[0] and (aim[1] >= 0 or random.random() < 0.5):
+                self.miss = random.choice(("POST!", "WIDE!"))
+                x = POST_L if self.miss == "POST!" else 5
+                x = 63 - x if aim[0] > 0 else x
+            else:
+                self.miss = random.choice(("BAR!", "OVER!"))
+                y = BAR_Y if self.miss == "BAR!" else 8
+            self.target = (x, y)
+        self.react_ms = None
+        self.guessed = g.dive is not None
+        if self.cpu(1 - self.kicker):
+            self.plan_dive(aim)
+        ctx.sound.tune([(16, 60)], "noise")
+        self.set_state("fly", late)
+
+    def plan_dive(self, aim):
+        """The computer goalie: sometimes it sees where the ball goes, sometimes it guesses."""
+        lv = self.level()
+        if random.random() < (0.45, 0.16, 0.08)[self.grade] + 0.04 * lv:
+            if aim != (0, 0):
+                self.cpu_plan = (self.travel - 0.26, aim, self.grade == 2 or random.random() < 0.5)
+        elif random.random() < 0.9:                  # (or it just stands there)
+            self.cpu_plan = (random.randint(2, 25) / 100, random.choice(AIMS), random.random() < 0.3 + 0.1 * lv)
+
+    def land(self, ctx):
+        g = self.goalie
+        ok = False
+        if self.miss:
+            self.msg2 = self.miss
+        elif g.stops(*self.target):
+            self.msg2 = "BIG SAVE!" if g.big else "SAVED!"
         else:
-            ctx.sound.ui("lose")
-        self.best = ctx.high("penalty", "wins")
+            self.msg2, ok = "GOAL!", True
+        if g.dive and not self.guessed:
+            self.react_ms = int(1000 * (self.travel - (g.t - g.start)))
+        self.goals[self.kicker].append(ok)
+        self.good = ok if not self.cpu(self.kicker) else not ok      # (against the computer)
+        if self.players == 1:
+            ctx.sound.ui("score" if self.good else "error")
+        else:
+            ctx.sound.ui("score" if ok else ("error" if self.miss else "save"))
+        self.set_state("result")
 
     # ---------------------------------------------------------------- drawing
-    def draw_pitch(self, g):
-        for y in range(LINE_Y + 1, 64):        # grass with mown stripes
-            g.rect(0, y, 64, 1, 0x00781A if (y // 4) % 2 else 0x00500C)
-        for x in range(POST_L + 1, POST_R):    # the net
-            for y in range(BAR_Y + 1, LINE_Y + 1):
-                if (x - POST_L) % 3 == 0 or (y - BAR_Y) % 3 == 0:
-                    g.px(x, y, 0x3A3A48)
-        g.rect(POST_L, BAR_Y, 1, LINE_Y - BAR_Y + 1, 0xE6E6EB)
-        g.rect(POST_R, BAR_Y, 1, LINE_Y - BAR_Y + 1, 0xE6E6EB)
-        g.rect(POST_L, BAR_Y, POST_R - POST_L + 1, 1, 0xE6E6EB)
+    def draw_pitch(self, g, flash):
+        for y in range(LINE_Y + 1, 64, 4):           # grass with mown stripes
+            g.rect(0, y, 64, 4, 0x005010 if (y // 4) % 2 else 0x003808)
+        net = 0x606078 if flash else 0x303040
+        for x in range(POST_L + 3, POST_R, 3):
+            g.rect(x, BAR_Y + 1, 1, LINE_Y - BAR_Y, net)
+        for y in range(BAR_Y + 3, LINE_Y + 1, 3):
+            g.rect(POST_L + 1, y, POST_R - POST_L - 1, 1, net)
+        g.rect(POST_L, BAR_Y, 1, LINE_Y - BAR_Y + 1, WHITE)
+        g.rect(POST_R, BAR_Y, 1, LINE_Y - BAR_Y + 1, WHITE)
+        g.rect(POST_L, BAR_Y, POST_R - POST_L + 1, 1, WHITE)
         g.rect(0, LINE_Y + 1, 64, 1, 0x30C030)
-        g.rect(SPOT[0], SPOT[1] + 2, 1, 1, WHITE)
 
     def draw_score(self, g):
-        g.text("YOU", 1, 0, BLUE)
-        g.text("CPU", 63, 0, 0xFF3030, align="right")
-        g.text("{}-{}".format(sum(self.you), sum(self.cpu)), 32, 0, WHITE, align="center")
-        page = (max(1, len(self.you)) - 1) // 5 * 5      # sudden death: a fresh row of dots
-        for k in range(5):
-            for lst, x0 in ((self.you, 1), (self.cpu, 45)):
+        a, b = self.goals
+        one = self.players == 1
+        g.text("YOU" if one else "P1", 1, 0, self.color(0))
+        g.text("CPU" if one else "P2", 63, 0, self.color(1), align="right")
+        g.text("{}-{}".format(sum(a), sum(b)), 32, 0, WHITE, align="center")
+        playing = self.state != "result"
+        n = max(len(a), len(b)) - (0 if playing and len(a) == len(b) else 1)
+        page = max(0, n) // 5 * 5                    # sudden death: a fresh row of dots
+        for who, x0 in ((0, 1), (1, 45)):
+            lst = self.goals[who]
+            for k in range(5):
                 col = 0x303030
                 if page + k < len(lst):
-                    col = 0x00E436 if lst[page + k] else 0xFF2020
+                    col = GREEN if lst[page + k] else 0xFF2020
+                elif playing and who == self.kicker and page + k == len(lst) and int(self.t * 3) % 2 == 0:
+                    col = WHITE                      # this kick
                 g.rect(x0 + k * 4, 7, 2, 2, col)
 
-    def draw_keeper(self, g, dive, x_mid=32):
-        if dive == "LEFT":
-            g.icon(KEEPER_DIVE, 14, LINE_Y - 5)
-        elif dive == "RIGHT":
-            g.icon(KEEPER_DIVE, 42, LINE_Y - 5)
+    def draw_goalie(self, g):
+        k, c = self.goalie, self.shirt(1 - self.kicker)
+        a, b, r, d = [int(v + 0.5) for v in k.box()]
+        if k.dive is None:
+            sway = int(self.t * 2.5) % 2 if self.state in ("aim", "run") else 0
+            return g.icon(shirt(GOALIE, c), 28 - sway, LINE_Y - 10)
+        dx, dy = k.dive
+        if not dx:
+            if dy < 0:
+                g.icon(shirt(JUMPER, c), 28, b)
+            else:
+                g.icon(shirt(CROUCH, c), 27, LINE_Y - 7)
+            if k.big:                                # arms wide
+                col = self.color(1 - self.kicker)
+                y = b + 1 if dy < 0 else LINE_Y - 3
+                g.rect(a, y, r - a + 1, 2, col)
+                g.rect(a, y - 1, 2, 4, WHITE)
+                g.rect(r - 1, y - 1, 2, 4, WHITE)
+            return
+        # a side dive: feet near the middle, hands at the end of the reach
+        col = self.color(1 - self.kicker)
+        hx = a if dx < 0 else r
+        hy = (b + d) // 2
+        fx, fy = (34, LINE_Y - 3) if dx < 0 else (29, LINE_Y - 3)
+        if dy > 0:
+            fy = LINE_Y - 1
+        n = abs(hx - fx)
+        for i in range(0, n + 1):                    # legs, body, arms: one slanted line, 3 thick
+            f = i / max(1, n)
+            x, y = fx + (hx - fx) * i // max(1, n), int(fy + (hy - fy) * f + 0.5)
+            if f < 0.35:
+                g.rect(x, y - 1, 1, 2, 0x5F574F)
+            elif f < 0.72:
+                g.rect(x, y - 2, 1, 4, col)
+            else:
+                g.rect(x, y - 1, 1, 2, col)
+        x, y = int(fx + (hx - fx) * 0.76), int(fy + (hy - fy) * 0.76)
+        g.rect(x - 1, y - 4, 3, 3, 0xFFCCAA)
+        s = 1 if dx < 0 else -1
+        if k.big:                                    # both hands: gloves spread out
+            for yy in (b + 1, d - 2):
+                g.line(int(fx + (hx - fx) * 0.7), y, hx + s, yy, col)
+                g.rect(min(hx, hx + s), yy, 2, 2, WHITE)
         else:
-            g.icon(KEEPER, x_mid - 2, LINE_Y - 6)
+            g.rect(min(hx, hx + s), hy - 1, 2, 3, WHITE)
+
+    def draw_meter(self, g):
+        mid = BAR_X + BAR_W // 2
+        g.rect(BAR_X - 1, 49, BAR_W + 2, 6, 0)
+        g.rect(BAR_X, 50, BAR_W, 4, 0x701010)
+        g.rect(mid - YELLOW_W, 50, 2 * YELLOW_W + 1, 4, 0x907000)
+        g.rect(mid - GREEN_W, 50, 2 * GREEN_W + 1, 4, 0x00C030)
+        f = self.stopped if self.state == "run" else self.meter(self.t if self.state == "aim" else 0)
+        g.rect(BAR_X + int(f * (BAR_W - 1) + 0.5), 48, 1, 8, WHITE)
+        if self.state == "aim" and not self.cpu(self.kicker):         # the shot clock
+            left = max(0, 1 - self.t / SHOT_CLOCK)
+            g.rect(BAR_X, 56, int(BAR_W * left + 0.5), 1, ui.timer_color(left))
+
+    def draw_hints(self, ctx, g):
+        g.rect(0, 57, 64, 7, 0)
+        if self.state == "run":
+            word, col = GRADES[self.grade]
+            return g.text(word, 32, 58, col, align="center")
+        k = self.kicker
+        if self.players == 1:
+            if k == 1:
+                text = "1 = <   2 = >" if self.big else "WAIT... DIVE!"
+            else:
+                text = "2=AIM 1=KICK" if self.big else ("HOLD D-PAD: AIM", "B = KICK")[int(self.t / 1.5) % 2]
+            if not self.big or not ctx.now // 2000 % 2 or not ui.bare(ctx, g, text):
+                g.text(text, 32, 58, GOLD, align="center")
+            return
+        a, b = ("D-PAD=AIM", "B=KICK")[int(self.t / 1.5) % 2], "DIVE"
+        ha, hb = (a, b) if k == 0 else (b, a)
+        g.text(ha, 1, 58, BLUE)
+        g.text(hb, 63, 58, YELLOW, align="right")
+
+    def draw_title(self, ctx, g):
+        two = self.players == 2
+        g.text("PENALTY", 32, 1, GREEN, font=BIG, align="center")
+        g.text("SHOOTOUT", 32, 10, WHITE, align="center")
+        g.icon(self.ICON, 24, 17)
+        g.icon(shirt(KICKER[int(self.t * 2) % 2], "c"), 8, 22)
+        g.icon(shirt(GOALIE, "a" if two else "8"), 48, 21)
+        g.text("< {} PLAYER{} >".format(self.players, "S" if two else ""), 32, 36, WHITE, align="center")
+        if two:
+            g.text("KICK AND SAVE", 32, 43, GOLD, align="center")
+            g.text("BEST OF 5", 32, 50, 0x909090, align="center")
+        else:
+            g.text("CPU LEVEL {}".format(self.level() + 1), 32, 43, RED, align="center")
+            g.text("WINS {}".format(self.wins), 32, 50, 0x909090, align="center")
+        if self.msg:
+            g.text(self.msg, 32, 58, 0xFF4040, align="center")
+        elif not ui.bare(ctx, g, "1=GO"):
+            ui.hint(g, "B=GO", "X=HELP")
+
+    def draw_end(self, ctx, g):
+        w = self.winner
+        c = self.color(w)
+        if self.players == 1:
+            g.text("CPU WINS" if w else "YOU WIN!", 32, 8, c if w else GREEN, font=BIG, align="center")
+        else:
+            g.text(self.name(w), 32, 2, c, font=BIG, align="center")
+            g.text("WINS!", 32, 11, c, font=BIG, align="center")
+        g.text("{} - {}".format(sum(self.goals[0]), sum(self.goals[1])), 32, 22, WHITE, font=BIG, align="center")
+        if not self.cpu(w):
+            g.icon(CUP, 25, 33, 2)
+            g.icon(shirt(GOALIE, self.shirt(w)), 8, 36)
+            g.icon(shirt(KICKER[0], self.shirt(w)), 48, 37)
+        if self.t > 1.5 and not ui.bare(ctx, g, "1 TWICE=AGAIN"):
+            ui.hint(g, "B=AGAIN", "Y=TITLE")
 
     def draw(self, ctx):
         g = ctx.gfx
         g.clear()
-        s = self.state
+        s, k = self.state, self.kicker
         if s == "title":
-            g.icon(self.ICON, 16, 1, 2)
-            g.text("PENALTY", 32, 35, 0x00E436, font=BIG, align="center")
-            g.text("SHOOTOUT", 32, 44, WHITE, align="center")
-            g.text("WINS {}".format(self.best), 32, 51, 0x808080, align="center")
-            if not ui.bare(ctx, g, "1=GO"):
-                ui.hint(g, "B=GO", "X=HELP")
-            return
+            return self.draw_title(ctx, g)
         if s == "end":
-            won = self.won
-            g.text("YOU WIN!" if won else "CPU WINS", 32, 8, 0x00E436 if won else 0xFF3030, font=BIG, align="center")
-            g.text("{} - {}".format(sum(self.you), sum(self.cpu)), 32, 22, WHITE, font=BIG, align="center")
-            if won:
-                cup = ["aaaaaaa", "a7aaaaa", ".aaaaa.", "..aaa..", "...a...", "..aaa..", ".aaaaa."]
-                g.icon(cup, 25, 33, 2)
-            if not ui.bare(ctx, g, "1 TWICE=AGAIN"):
-                ui.hint(g, "B=AGAIN", "Y=TITLE")
-            return
-        self.draw_pitch(g)
+            return self.draw_end(ctx, g)
+        self.draw_pitch(g, s == "result" and self.msg2 == "GOAL!" and self.t < 0.8 and int(self.t * 10) % 2 == 0)
         self.draw_score(g)
-        bx, by = SPOT
-        shooting = s in ("aim", "fly") or (s == "result" and self.result_side == "you")
-        if shooting:
-            # you shoot: the computer keeper waits in the goal
-            dive = self.cpu_dive if s in ("fly", "result") else None
-            if s == "fly" and self.t < 0.15:
-                dive = None
-            self.draw_keeper(g, dive)
-            if s == "aim":
-                ax = int(self.aim)
-                g.rect(ax, BAR_Y + 2, 1, LINE_Y - BAR_Y - 2, 0xFFEC27)
-                if len(self.cpu) >= 5 and self.t < 1.5:
-                    g.rect(0, 33, 64, 9, 0)
-                    g.text("SUDDEN DEATH!", 32, 35, 0xFF4040, align="center")
-                if not ui.bare(ctx, g, "1 = SHOOT"):
-                    g.text("B = SHOOT", 32, 58, 0xFFEC27, align="center")
-                g.icon(STRIKER, bx - 6, by - 5)
-            else:
-                f = min(1, self.t / 0.5) if s == "fly" else 1
-                bx = int(SPOT[0] + (self.target - SPOT[0]) * f)
-                by = int(SPOT[1] + (self.target_y - SPOT[1]) * f)
-            g.icon(BALL, bx - 1, by - 1)
+        self.draw_goalie(g)
+        x, y = SPOT
+        if s in ("ready", "aim", "run"):
+            if self.players == 1 and k == 0 and s != "ready" and self.aim:
+                self.draw_ring(g)                    # only the computer is watching: show the aim
+            f = self.t / RUN_UP if s == "run" else 0
+            step = int(f * 6) % 2 if s == "run" else 0
+            g.icon(shirt(KICKER[step], self.shirt(k)), x - 20 + int(14 * min(1, f)), y - 8)
         else:
-            # you are the keeper (blue): the red striker runs up
-            dive = self.dive if s in ("save", "result") else None
-            self.draw_keeper(g, dive)
-            if s == "wait_kick":
-                run = min(1, self.t / max(0.1, self.kick_at))
-                g.icon(CPU_STRIKER, bx - 14 + int(8 * run), by - 5)
-                g.icon(BALL, bx - 1, by - 1)
-                if self.early:
-                    g.text("TOO EARLY!", 32, 58, 0xFF4040, align="center")
-                else:
-                    g.text("DIVE ON !  < ^ >", 32, 58, 0xFFEC27, align="center")
-            else:
-                f = min(1, self.t / self.travel) if s == "save" else 1
-                bx = int(SPOT[0] + (self.target - SPOT[0]) * f)
-                by = int(SPOT[1] + (self.target_y - SPOT[1]) * f)
-                g.icon(BALL, bx - 1, by - 1)
-                if s == "save" and self.t < 0.25:
-                    g.text("!", 32, 40, 0xFF2020, font=BIG, align="center")
+            f = min(1, self.t / self.travel) if s == "fly" else 1
+            tx, ty = self.target
+            for back, col in ((0.16, 0x406040), (0.08, 0x90A090)):       # a little tail
+                if s == "fly" and f > back:
+                    g.px(int(x + (tx - x) * (f - back) + 0.5), int(y + (ty - y) * (f - back) + 0.5), col)
+            x, y = int(x + (tx - x) * f + 0.5), int(y + (ty - y) * f + 0.5)
+            if s == "result" and self.miss in ("POST!", "BAR!"):         # bounces back
+                b = min(1, self.t * 2)
+                y = int(y + 7 * b)
+                x = int(x + ((31 - x) * 0.25) * b)
+        g.icon(BALL, x - 1, y - 1)
         if s == "result":
-            good = self.msg in ("GOAL!", "SAVED!", "MISSED!")
-            g.rect(0, 46, 64, 11, 0)
-            g.text(self.msg, 32, 48, 0x00E436 if good else 0xFF3030, font=BIG, align="center")
-            if self.result_side == "cpu" and self.react_ms is not None:
-                g.text("{} MS".format(self.react_ms), 32, 58, 0x909090, align="center")
+            return self.draw_result(g)
+        if s != "fly" and s != "ready":
+            self.draw_meter(g)
+        if s != "ready" and s != "fly":
+            self.draw_hints(ctx, g)
+        if s == "ready" or self.lost or self.hold > 0:
+            self.draw_banner(g)
+
+    def draw_ring(self, g):
+        dx, dy = self.aim
+        x = 31 + dx * 18 + (1 if dx > 0 else 0)
+        y = (22, 28, 16)[dy]
+        for a, b in ((-2, -1), (-2, 1), (2, -1), (2, 1), (-1, -2), (1, -2), (-1, 2), (1, 2)):
+            g.px(x + a, y + b, GOLD)
+
+    def draw_banner(self, g):
+        k = self.kicker
+        if self.lost:
+            lines = (("PLUG IN PAD {}".format(self.lost), 0xFF4040),)
+        elif self.hold > 0:
+            lines = (("READY...", GOLD),)
+        elif self.players == 1:
+            lines = (("YOU ARE GOALIE", BLUE), ("CPU KICKS", RED)) if k else (("YOU KICK", BLUE), ("CPU IN GOAL", RED))
+        else:
+            lines = ((self.name(k) + " KICKS", self.color(k)), (self.name(1 - k) + " IN GOAL", self.color(1 - k)))
+        a, b = len(self.goals[0]), len(self.goals[1])
+        if self.state == "ready" and not self.lost and (a + b >= 2 * KICKS):
+            lines += (("SUDDEN DEATH!", 0xFF4040),)
+        h = 7 * len(lines) + 3
+        g.rect(0, 35, 64, h, 0)
+        for n, (text, col) in enumerate(lines):
+            g.text(text, 32, 37 + 7 * n, col, align="center")
+
+    def draw_result(self, g):
+        if self.players == 1:
+            col = GREEN if self.good else RED
+        elif self.miss:
+            col = 0xFF8000
+        else:
+            col = self.color(self.kicker if self.msg2 == "GOAL!" else 1 - self.kicker)
+        g.rect(0, 45, 64, 19, 0)
+        g.text(self.msg2, 32, 48, col, font=BIG, align="center")
+        if self.react_ms is not None:                # how fast the goalie was
+            g.text("GOALIE {} MS".format(self.react_ms), 32, 58, 0x909090, align="center")
+        elif self.guessed:
+            g.text("GOALIE GUESSED", 32, 58, 0x909090, align="center")
+        else:
+            g.text(("", "", "PERFECT KICK")[self.grade], 32, 58, 0x909090, align="center")

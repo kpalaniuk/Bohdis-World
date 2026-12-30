@@ -10,7 +10,10 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "pixel-clock:sync": "node scripts/pixel-clock/sync.mjs",
-    "games:sync": "node scripts/games-shelf/sync.mjs"
+    "games:sync": "node scripts/games-shelf/sync.mjs",
+    "pixel-clock:fake-bridge": "node scripts/pixel-clock/fake-bridge.mjs",
+    "pixel-clock:e2e-real": "node scripts/pixel-clock/e2e-real.mjs",
+    "pixel-clock:setup": "node scripts/pixel-clock/clock-setup.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.36.5",
@@ -25,6 +28,7 @@
     "zustand": "^5.0.9"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/canvas-confetti": "^1.9.0",

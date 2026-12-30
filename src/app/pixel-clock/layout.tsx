@@ -3,7 +3,7 @@ import { PixelClockNav } from '@/components/pixelClock/PixelClockNav';
 
 export const metadata: Metadata = {
   title: "Pixel Clock - Bohdi's World",
-  description: 'Build tracker, PixelOS in the browser, make your own app, XP and the FIX IT helper for Bohdi\'s Pixel Clock.',
+  description: 'Bohdi\'s Pixel Clock: play its games in the browser, read the guide, make your own app and put it on the real clock.',
 };
 
 export default function PixelClockLayout({ children }: { children: React.ReactNode }) {

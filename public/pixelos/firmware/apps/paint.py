@@ -4,9 +4,9 @@
 #   B      colours and tools        X    undo (hold = keep undoing)
 #   Y      pause menu               L R  colour      L+R together = eraser
 #   top button 1: undo, twice = redo      top button 2: next tool, twice = brush size
-# Your picture saves itself every time you leave. Nothing you press can lose it.
+# Your picture saves itself when you leave, and when your hands rest for 2 seconds.
 from pixelos import paintbg
-from pixelos.gfx import PAL16, WHITE, BLUE, YELLOW
+from pixelos.gfx import PAL16, WHITE
 from pixelos.paintcards import Cards, TOOLS, STAMPS, PEN, LINE, BOX, CIRCLE, FILL, STAMP
 
 UNDOS = 8
@@ -26,6 +26,7 @@ class Pen:
         self.stroke = False         # A is held and painting
         self.ax = self.ay = 0       # where a line / box / circle started
         self.lr_at, self.before = -999, color
+        self.moved = -999           # when it moved last
 
 
 class App(Cards):
@@ -57,6 +58,7 @@ class App(Cards):
     def start(self, ctx):
         for c in PAL16:             # colour number = palette slot, so pictures copy fast
             ctx.gfx.c(c)
+        self.lit = None             # the brightness our 16 colours were mixed for
         self.state = "draw"         # "draw", "pick" (colours + tools), "pics" (my pictures)
         self.disk = paintbg.writable()
         self.slot = ctx.store.data.get("paint_slot", 1)
@@ -72,7 +74,7 @@ class App(Cards):
         self.msg = ""
         self.hint = True
         self.blink = 0
-        self.saved_at = self.edit_at = ctx.now
+        self.saved_at = self.busy_at = ctx.now
         self.open_slot(ctx, self.slot)
         if self.disk and ctx.store.data.get("paint"):
             paintbg.save(ctx.store, self.slot, self.px)     # the old picture gets its own file
@@ -139,14 +141,11 @@ class App(Cards):
         k = (self.pos - 1 if d < 0 else self.pos) % UNDOS
         self.px, self.ring[k] = self.ring[k], self.px
         self.pos += d
-        self.edited(ctx)
-        self.redraw()
-        self.show_bar(ctx)
-        ctx.sound.ui("back" if d < 0 else "select")
-
-    def edited(self, ctx):
         self.changed = True
-        self.edit_at = ctx.now
+        self.redraw()
+        self.say(ctx, "UNDO - {} LEFT".format(self.pos - self.low) if d < 0 else
+                 "REDO - {} LEFT".format(self.top - self.pos))
+        ctx.sound.ui("back" if d < 0 else "select")
 
     # ---------------------------------------------------------------- painting
     def plot(self, x, y, c, size=1):
@@ -253,7 +252,7 @@ class App(Cards):
             return
         if not other.stroke:
             self.begin()                # (two pens at once = one undo)
-        self.edited(ctx)
+        self.changed = True
         p.ax, p.ay = p.x, p.y
         if p.tool == FILL:
             self.fill(p.x, p.y, p.color)
@@ -273,6 +272,7 @@ class App(Cards):
 
     # ---------------------------------------------------------------- every frame
     def update(self, ctx, inp, dt):
+        self.rest_save(ctx, inp)
         if self.state == "pick":
             return self.update_pick(ctx, inp)
         if self.state == "pics":
@@ -300,8 +300,6 @@ class App(Cards):
                 p.tool = (p.tool + 1) % 6
                 self.show_bar(ctx)
                 ctx.sound.ui("move")
-        if self.changed and ctx.now - self.edit_at > 10000 and ctx.now - self.saved_at > 30000:
-            self.settle(ctx)            # you stopped for a moment: save quietly
         if self.bar_until and ctx.now >= self.bar_until:
             self.bar_until, self.msg = 0, ""
             self.dirty = True
@@ -326,7 +324,6 @@ class App(Cards):
                 return None
             return "pause"
         if pad.hit("B") and not p.stroke:
-            self.settle(ctx)
             self.state = "pick"
             self.row, self.col = (p.color // 8, p.color % 8)
             self.dirty = True
@@ -338,13 +335,13 @@ class App(Cards):
         self.move(pad, p, dt)
         moved = (ox, oy) != (p.x, p.y)
         if moved:
-            self.dirty = True
+            self.dirty, p.moved = True, ctx.now
         if p.stroke and moved:
             if p.tool == PEN:
                 self.line(ox, oy, p.x, p.y, p.color, p.size)
             else:
                 self.shape(p, 1)                # a thin preview while you drag
-            self.edited(ctx)
+            self.changed = True
         if p.stroke and not pad.down("A"):
             self.lift(p)
         if p.stroke:
@@ -399,6 +396,9 @@ class App(Cards):
         """Only the rows that changed, then the cursors and the bar on top."""
         self.dirty = False
         g, rows = ctx.gfx, self.rows
+        if g.level != self.lit:             # brightness changed (night!): mix the colours again
+            self.lit = g.level
+            paintbg.tint(g)
         if self.state == "pick":
             return self.draw_pick(g)
         if self.state == "pics":
@@ -418,7 +418,7 @@ class App(Cards):
             y += 1
         for n in (0, 1):
             if self.pens[n].on:
-                self.draw_cursor(g, self.pens[n], n)
+                self.draw_cursor(g, self.pens[n], n, self.blink % 2 == 0 or ctx.now - self.pens[n].moved < 350)
         if self.hint:
             self.over.append((17, 47))
             g.rect(0, 17, 64, 30, 0)
@@ -427,23 +427,3 @@ class App(Cards):
                 g.text(what, 62, 19 + 7 * k, WHITE, align="right")
         elif self.bar_until:
             self.draw_bar(g)
-
-    def draw_cursor(self, g, p, n):
-        on = self.blink % 2 == 0
-        reach = 2 + p.size // 2
-        far = 12 if p.tool == STAMP and p.size > 2 else 8 if p.tool == STAMP else 3
-        self.over.append((max(0, p.y - far), min(64, p.y + far + 1)))
-        if p.tool == STAMP and not p.stroke:
-            if on:
-                for x, y in self.stamp_cells(p):
-                    g.rect(x, y, p.size, p.size, PAL16[p.color] if p.color else 0x404040)
-            return
-        g.px(p.x, p.y, PAL16[p.color] if p.color else 0x404040)
-        if not on:
-            return
-        two = self.pens[1].on
-        for dx, dy in ((reach, 0), (-reach, 0), (0, reach), (0, -reach)):
-            x, y = p.x + dx, p.y + dy
-            if 0 <= x < 64 and 0 <= y < 64:
-                light = self.px[y * 64 + x] in (6, 7, 10, 15)
-                g.px(x, y, (YELLOW if n else BLUE) if two else 0 if light else WHITE)

@@ -1,24 +1,33 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { SimpleAuthForm } from '@/components/auth/SimpleAuthForm';
 import { useAuth } from '@/contexts/AuthContext';
+import { safeNext } from '@/lib/nextPath';
 
+/** /sign-in?next=/pixel-clock returns there. &bohdi=1 opens Bohdi's first login, as long as it wasn't used. */
 export default function SignInPage() {
+  return <Suspense><SignIn /></Suspense>;
+}
+
+function SignIn() {
   const router = useRouter();
+  const search = useSearchParams();
+  const next = safeNext(search.get('next'));
+  const forBohdi = search.get('bohdi') === '1';
   const { isLoaded, isSignedIn } = useAuth();
   const [simpleMode, setSimpleMode] = useState<'signin' | 'signup'>('signin');
 
   // Redirect if already signed in
   useEffect(() => {
     if (isLoaded && isSignedIn) {
-      router.push('/');
+      router.replace(next);
     }
-  }, [isLoaded, isSignedIn, router]);
+  }, [isLoaded, isSignedIn, router, next]);
 
   const handleSuccess = () => {
-    router.push('/');
+    router.replace(next);
   };
 
   if (!isLoaded) {
@@ -38,14 +47,14 @@ export default function SignInPage() {
         />
         
         {/* Content */}
-        <div className="relative z-10 min-w-[320px] p-4">
+        <div className="relative z-10 w-[min(24rem,82vw)] p-4">
           <h1 className="font-pixel text-foamy-green text-center text-lg mb-2">
             PLAYER LOGIN
           </h1>
           
           <p className="font-lcd text-gray-400 text-center text-sm mb-6">
             {simpleMode === 'signin' 
-              ? 'Welcome back! Enter your username to continue.'
+              ? (forBohdi ? "This is the door to your clock." : 'Welcome back! Enter your username to continue.')
               : 'No email needed! Just pick a username and password.'
             }
           </p>
@@ -54,7 +63,14 @@ export default function SignInPage() {
             mode={simpleMode} 
             onModeChange={setSimpleMode}
             onSuccess={handleSuccess}
+            forBohdi={forBohdi}
           />
+          <details className="mt-4 border-t-2 border-pixel-shadow pt-3 font-lcd text-lg text-gray-200 leading-snug">
+            <summary className="font-pixel text-[10px] text-foamy-green cursor-pointer min-h-11 flex items-center">HOW DO I LOG IN?</summary>
+            <p className="mt-2"><b>Bohdi, the first time:</b> tap I&apos;M BOHDI and answer the secret question. Then pick a username and a password. This works only once.</p>
+            <p className="mt-2"><b>After that:</b> type your username and password. Say yes when the iPad asks to save it. You stay logged in.</p>
+            <p className="mt-2"><b>Forgot it?</b> Dad can give you a new password from his Mac.</p>
+          </details>
         </div>
         
         {/* Corner decorations */}

@@ -11,7 +11,7 @@ import {
 import { getDb } from '@/lib/server/db';
 import { cleanUsername, jsonError, readJson, validDisplayName } from '@/lib/server/http';
 import { constantTimeSecretEqual } from '@/lib/server/passwords';
-import { createSession, setSessionCookie } from '@/lib/server/session';
+import { createSession, sessionMaxAge, setSessionCookie } from '@/lib/server/session';
 import { TABLES } from '@/lib/server/tables';
 
 export const runtime = 'nodejs';
@@ -77,9 +77,9 @@ export async function POST(request: Request) {
   }
 
   await db.from(TABLES.appSecrets).delete().eq('key', CLAIM_TOKEN_KEY);
-  const sessionToken = await createSession(user.id);
+  const sessionToken = await createSession(user.id, sessionMaxAge(user.role));
   const response = NextResponse.json({ user }, { status: 201 });
   clearClaimCookie(response);
-  setSessionCookie(response, sessionToken);
+  setSessionCookie(response, sessionToken, sessionMaxAge(user.role));
   return response;
 }

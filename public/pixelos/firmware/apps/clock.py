@@ -4,7 +4,8 @@
 #   Big button 2: tap = MENU,            tap twice = brighter
 #   Hold BOTH for 1 second = SET ALARM, like an old alarm clock:
 #       1 = hour, 2 = minute (hold to go faster and faster), both together = done
-#       controller: UP/DOWN hour, LEFT/RIGHT minute, L/R 10 minutes, A = on/off, B = save, Y = cancel
+#       controller: UP/DOWN hour, LEFT/RIGHT minute (hold = 5 at a time), L/R 10 minutes,
+#       A = on/off, B = save, Y = cancel
 #   Ringing:  1 (or most controller buttons) = SNOOZE 9 min,  2 (or START) = off for today
 #   Snoozing: 2 = off for today
 #   Controller: B / START / SELECT = menu, A = set alarm, L/R = volume, UP/DOWN = brightness,
@@ -241,7 +242,12 @@ class App:
             else:
                 dm += step
         dh += int(inp.rep("UP")) - int(inp.rep("DOWN"))
-        dm += int(inp.rep("RIGHT")) - int(inp.rep("LEFT")) + 10 * (int(inp.rep("R")) - int(inp.rep("L")))
+        for pad in inp.players:             # the controller: also 5 at a time after a second
+            for b, d in (("RIGHT", 1), ("LEFT", -1)):
+                if pad.rep(b):
+                    m = s.get("alarm_min", 0) * d % 5
+                    dm += d * (5 - m if pad.hold_ms(b) >= 1000 else 1)
+        dm += 10 * (int(inp.rep("R")) - int(inp.rep("L")))
         if dh or dm:
             s["alarm_hour"] = (s.get("alarm_hour", 7) + dh) % 24
             s["alarm_min"] = (s.get("alarm_min", 0) + dm) % 60
@@ -267,6 +273,12 @@ class App:
         else:
             g.text("BOTH=DONE", 32, 56, 0x909090, align="center")
 
+    @staticmethod
+    def steady(g):
+        """A quiet grey without the panel's shortest light pulse (1, 3 and 5 steps have it, and it
+        shakes): 4 steps by day, 2 when it is dim."""
+        return 0xC0C0C0 if g.level > 0.27 else 0x707070
+
     def draw(self, ctx):
         g, s = ctx.gfx, ctx.settings
         if self.setting:
@@ -278,12 +290,13 @@ class App:
         a, now = ctx.alarm, ctx.now
         see = (self.text, ctx.t and ctx.t.tm_hour, a.ringing and now // 250 % 2, a.ringing,
                a.snooze_until and (a.snooze_until - now) // 60000,
-               now < self.note_until and self.note, g.n,
+               now < self.note_until and self.note, g.n, g.level,
                [s.get(k) for k in ("digit_color", "name_color", "name", "hour12", "alarm_on", "alarm_hour", "alarm_min")])
         if see == self.seen:
             return
         self.seen = see
         g.clear()
+        grey = self.steady(g)
         if self.bg and self.bg.px and not ctx.alarm.ringing:
             g = self.bg.under(g)
         digit = s.get("digit_color", 0x0060FF)
@@ -294,7 +307,7 @@ class App:
             digit = 0xFF3000
         x = 32 - g.text_width(text, BIG, sc) // 2
         if s.get("hour12", True) and ctx.t is not None:
-            g.text("AM" if ctx.t.tm_hour < 12 else "PM", 63, 1, 0x707070, align="right")
+            g.text("AM" if ctx.t.tm_hour < 12 else "PM", 63, 1, grey, align="right")
         g.text(text, x, y, digit, font=BIG, scale=sc)
         if " " in self.text:           # blink: dim the colon (the digits don't move)
             cx = x + g.text_width(text.split(":")[0], BIG, sc) + sc
@@ -303,21 +316,21 @@ class App:
             g.rect(cx, y + 4 * sc, sc, sc, scale(digit, 0.3))
         if ctx.alarm.ringing:
             g.text("WAKE UP!", 32, 37, 0xFF8000, align="center")
-            g.text("1=SNOOZE", 1, 58, 0x909090)
-            g.text("2=OFF", 63, 58, 0x909090, align="right")
+            g.text("1=SNOOZE", 1, 58, grey)
+            g.text("2=OFF", 63, 58, grey, align="right")
         else:
-            g.rect(14, 36, 36, 1, 0x0040B0)
+            g.rect(14, 36, 36, 1, grey & 0x0000FF)
             g.text(s.get("name", "")[:10], 32, 44, s.get("name_color", 0xFF8000), font=BIG, align="center")
             if ctx.now < self.note_until:
                 g.text(self.note, 32, 58, 0xFFEC27, align="center")
             elif ctx.alarm.snooze_until is not None:
                 m = (max(0, ctx.alarm.snooze_until - ctx.now) + 59999) // 60000
-                g.text("SNOOZE {}M".format(m), 1, 58, 0x909090)
-                g.text("2=OFF", 63, 58, 0x909090, align="right")
+                g.text("SNOOZE {}M".format(m), 1, 58, grey)
+                g.text("2=OFF", 63, 58, grey, align="right")
             elif s.get("alarm_on"):
                 h, m = s.get("alarm_hour", 7), s.get("alarm_min", 0)
                 if s.get("hour12", True):
                     when = "{}:{:02d} {}".format(h % 12 or 12, m, "AM" if h < 12 else "PM")
                 else:
                     when = "{}:{:02d}".format(h, m)
-                g.text("ALARM " + when, 32, 58, 0x707070, align="center")
+                g.text("ALARM " + when, 32, 58, grey, align="center")

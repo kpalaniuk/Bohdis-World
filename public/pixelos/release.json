@@ -1,0 +1,130 @@
+{
+ "version": "2026.12.30-2",
+ "releasedAt": "2026-12-30T09:42:11Z",
+ "files": [
+  {
+   "path": "apps/__init__.py",
+   "sha256": "751d52ff257e59862fd5bf1387212d828c9a2e4c31f63cec2ec457917aa82815"
+  },
+  {
+   "path": "apps/_my_app.py",
+   "sha256": "63c593a9182cd6d3018546b5f227061f95ede2327b66bb6a8967132e2468664c"
+  },
+  {
+   "path": "apps/clock.py",
+   "sha256": "52f2ba904d1d08c9ba268f3fea0d76723dab23c2f05f56b38e9ec7857b3fd481"
+  },
+  {
+   "path": "apps/math_climb.py",
+   "sha256": "df4b764df691b75f044e57f26f2553fd23b54afb6b95ae6a11a40f5341e5459c"
+  },
+  {
+   "path": "apps/math_race.py",
+   "sha256": "322ea5dfb7b516c386e370553b4d4a2c6f2eaafb85f072b0bf4974f4237fe18f"
+  },
+  {
+   "path": "apps/paint.py",
+   "sha256": "82b74ff0c82c0a813e0578fac06c3a1c31474ea53f019676dded0928f9dfec4e"
+  },
+  {
+   "path": "apps/penalty.py",
+   "sha256": "273f426cd59973ea832562ffe8dae732421c49b2c976dd2d871b068e8c2a2e61"
+  },
+  {
+   "path": "apps/settings.py",
+   "sha256": "026ac1e55ddb7b1cd3df1c6856d1f00c39ef03fbbbf539e000ab049fb393bcca"
+  },
+  {
+   "path": "apps/snake.py",
+   "sha256": "4eeb6aa149e57440921c209feccce7545c4293ca2e658be073af0a3992193599"
+  },
+  {
+   "path": "apps/synth.py",
+   "sha256": "fd8738451fa3a6a19941bf3f375bfa9740844576eca46d2b10fdbe65d642004c"
+  },
+  {
+   "path": "pixelos/__init__.py",
+   "sha256": "de9744ce29df042fdff2c48e41a034132ed0f9d1b13d2c89b42fbf1894968220"
+  },
+  {
+   "path": "pixelos/alarm.py",
+   "sha256": "6df7ff88435e01c188dac12f0c3114e3b64c3c71b97b7fa82cbd238a806e0521"
+  },
+  {
+   "path": "pixelos/font.py",
+   "sha256": "d4cbf178449087ce0a7d61d299694771be62d1ca92ff612b1b8f0840c63bfc38"
+  },
+  {
+   "path": "pixelos/gfx.py",
+   "sha256": "af8749a51d558fe0293fde86e761883bd1447303e13499ad1498583d6bbe12d2"
+  },
+  {
+   "path": "pixelos/hw.py",
+   "sha256": "5d2e2ec35bcf2a098249e3f86c96aee83bdf1b3390896c7c5b03238baccc61c0"
+  },
+  {
+   "path": "pixelos/i2cbus.py",
+   "sha256": "d6c6cd3964ce52c32cadaed0977ecfc477aef97711e4eab0d8d7ed42f6008ed3"
+  },
+  {
+   "path": "pixelos/inputs.py",
+   "sha256": "c00d43cab84fb308c4b91bb9d5210e2a17258c74ee756a8c853a6798713854c9"
+  },
+  {
+   "path": "pixelos/kernel.py",
+   "sha256": "876257a14b115eb8b360788c6a3a74c95b32b3f3fe817c52b5f0aab31ef4f117"
+  },
+  {
+   "path": "pixelos/mathq.py",
+   "sha256": "71aaaf11050a88ebae86780d3a63144a08172edd20e90294f297c573d2c84fc5"
+  },
+  {
+   "path": "pixelos/menu.py",
+   "sha256": "ad4bd8308ec049c4e52bd513f0ab570104d00092d1b1d6320b65f5d6c2241b6f"
+  },
+  {
+   "path": "pixelos/paintbg.py",
+   "sha256": "ba23d227809dae48b9e1e721f0888f0be15bee831343d9ee898ca787157950d8"
+  },
+  {
+   "path": "pixelos/paintcards.py",
+   "sha256": "0cc202acdbbe4c700761fb3156caeb6a8021ff85bd7c9c25fa59fb5dd1c0bb00"
+  },
+  {
+   "path": "pixelos/pause.py",
+   "sha256": "21edfceefa20383e11b8f8ee13de4a338026365443cad5ac18d51647a5d5cde0"
+  },
+  {
+   "path": "pixelos/remote.py",
+   "sha256": "b3285bb07c6121b300f045c83fe8fa7db52b138f89037d519409583854a47ca0"
+  },
+  {
+   "path": "pixelos/sound.py",
+   "sha256": "fcca408156475ebab17f7f453493fb1e7d8c4b1b6e75b48e38dde2829a969588"
+  },
+  {
+   "path": "pixelos/startup.py",
+   "sha256": "cb3a9d602336fca34853c072424a7c65e71724501e9bd15cc39c63d105d21234"
+  },
+  {
+   "path": "pixelos/store.py",
+   "sha256": "42ae5fcd81079ec3b7f863928ea46a87c3ac4e493b59657a667d1c20177e0ef4"
+  },
+  {
+   "path": "pixelos/timekeep.py",
+   "sha256": "003519772e5f18f222ef130318428cbe7a4143ad2d00360e2b5cc212fa3081e0"
+  },
+  {
+   "path": "pixelos/ui.py",
+   "sha256": "d19254cbb93325d80caece95dc1f7ff2aeb67224f7eced777b342add72fc0fa6"
+  },
+  {
+   "path": "pixelos/wiipad.py",
+   "sha256": "20bce4fddc4a8e4233680976021f596b21108a7c836955997673815b6798601d"
+  },
+  {
+   "path": "code.py",
+   "sha256": "fd382fe4a64174bb297c2f6f8e590744c5189b3081873208a54c9adf36e2dbc4"
+  }
+ ]
+}

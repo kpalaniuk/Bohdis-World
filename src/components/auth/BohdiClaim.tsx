@@ -8,11 +8,13 @@ interface BohdiClaimProps {
   available: boolean;
   onSuccess?: () => void;
   onClaimed?: () => void;
+  startOpen?: boolean;
+  onClose?: () => void;
 }
 
-export function BohdiClaim({ available, onSuccess, onClaimed }: BohdiClaimProps) {
+export function BohdiClaim({ available, onSuccess, onClaimed, startOpen = false, onClose }: BohdiClaimProps) {
   const { verifyBohdi, claimBohdi } = useAuth();
-  const [step, setStep] = useState<'closed' | 'answer' | 'account'>('closed');
+  const [step, setStep] = useState<'closed' | 'answer' | 'account'>(startOpen ? 'answer' : 'closed');
   const [answer, setAnswer] = useState('');
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('Bohdi');
@@ -29,6 +31,7 @@ export function BohdiClaim({ available, onSuccess, onClaimed }: BohdiClaimProps)
 
   const goBack = () => {
     setStep('closed');
+    onClose?.();
     setAnswer('');
     setError(null);
   };
@@ -41,7 +44,7 @@ export function BohdiClaim({ available, onSuccess, onClaimed }: BohdiClaimProps)
     setLoading(false);
     if (result.error) {
       setError(result.error);
-      if (result.error.includes('already set up')) setUnavailable(true);
+      if (result.error.includes('already set up')) { setUnavailable(true); onClose?.(); }
       return;
     }
     setStep('account');
@@ -102,15 +105,15 @@ export function BohdiClaim({ available, onSuccess, onClaimed }: BohdiClaimProps)
         </>
       ) : (
         <>
-          <p className="font-lcd text-white text-center">You got it! Now make your new login.</p>
+          <p className="font-lcd text-white text-center">Now make your login. Write it down, and say yes when the iPad asks to save it.</p>
           <label className="block font-lcd text-gray-300 text-sm">USERNAME
-            <input type="text" value={username} onChange={(event) => setUsername(event.target.value)} className={`${inputClasses} mt-2`} minLength={3} maxLength={20} pattern="[a-zA-Z0-9_]+" autoComplete="username" required />
+            <input type="text" value={username} onChange={(event) => setUsername(event.target.value)} className={`${inputClasses} mt-2`} minLength={3} maxLength={20} pattern="[a-zA-Z0-9_]+" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required />
           </label>
           <label className="block font-lcd text-gray-300 text-sm">DISPLAY NAME
             <input type="text" value={displayName} onChange={(event) => setDisplayName(event.target.value)} className={`${inputClasses} mt-2`} maxLength={30} autoComplete="nickname" />
           </label>
           <label className="block font-lcd text-gray-300 text-sm">PASSWORD
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={`${inputClasses} mt-2`} minLength={6} maxLength={200} autoComplete="new-password" required />
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={`${inputClasses} mt-2`} minLength={6} maxLength={200} name="password" autoComplete="new-password" required />
           </label>
           <label className="block font-lcd text-gray-300 text-sm">CONFIRM PASSWORD
             <input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className={`${inputClasses} mt-2`} minLength={6} maxLength={200} autoComplete="new-password" required />
@@ -119,8 +122,8 @@ export function BohdiClaim({ available, onSuccess, onClaimed }: BohdiClaimProps)
         </>
       )}
       {error && <div className="p-3 bg-red-900/50 border-2 border-red-500 text-red-300 font-lcd text-sm">⚠ {error}</div>}
-      <button type="button" onClick={goBack} className="w-full font-lcd text-gray-400 hover:text-foamy-green text-sm">
-        Not Bohdi? Go back
+      <button type="button" onClick={goBack} className="w-full min-h-11 font-lcd text-gray-300 hover:text-foamy-green text-lg">
+        {startOpen ? 'I already have a login' : 'Not Bohdi? Go back'}
       </button>
     </form>
   );

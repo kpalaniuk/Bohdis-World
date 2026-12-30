@@ -16,8 +16,8 @@ const APP_LABELS: Record<string, string> = {
 const GAMEPAD_MAP: Record<number, PadButton> = { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 8: 'SELECT', 9: 'START', 12: 'UP', 13: 'DOWN', 14: 'LEFT', 15: 'RIGHT' };
 
 export interface PixelOSPlayerHandle {
-  /** Saves the code as apps/my_app.py and opens it. */
-  runApp: (source: string) => boolean;
+  /** Saves the code as apps/<name>.py ("my_ball") and opens it. */
+  runApp: (source: string, name?: string) => boolean;
   template: () => string | null;
   ready: () => boolean;
 }
@@ -57,13 +57,13 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
   useEffect(() => { onLogRef.current = onLog; onReadyRef.current = onReady; }, [onLog, onReady]);
 
   useImperativeHandle(ref, () => ({
-    runApp: (source: string) => {
+    runApp: (source: string, name = 'my_app') => {
       const runtime = runtimeRef.current;
       if (!runtime) return false;
-      runtime.installApp('my_app', source);
+      runtime.installApp(name, source);
       setApps(runtime.apps());
       try {
-        runtime.launch('my_app');
+        runtime.launch(name);
       } catch (error) {
         onLogRef.current?.(String(error));
         return false;

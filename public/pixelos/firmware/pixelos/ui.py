@@ -1,5 +1,5 @@
 # ui.py - little drawings that several apps share.
-from pixelos.font import BIG
+from pixelos.font import BIG, SMALL
 from pixelos.gfx import BTN_COLORS, WHITE
 
 BUTTONS = ("X", "Y", "A", "B")     # the answer buttons (same order as mathq)
@@ -8,10 +8,28 @@ HEART = ["88.88", "88888", ".888.", "..8.."]
 FLAME = ["..9..", ".99a.", ".9aa9", "9aaa9", "9a7a9", ".999."]
 # where each answer sits, copying the button diamond on the controller
 SPOTS = {"X": (32, 0), "Y": (13, 8), "A": (51, 8), "B": (32, 16)}
+# math signs for the big font, so a question can be read from across the room
+BIG.src.update({"÷": "00000 00100 00000 11111 00000 00100 00000",
+                "√": "00111 00100 00100 00100 10100 01100 00100",
+                "_": "00000 00000 00000 00000 00000 00000 11111",
+                "b": "10000 10000 11110 10001 10001 10001 11110"})
+
+
+def big_text(q):
+    """The question in a form that fits in big letters, or None."""
+    t = q.text
+    for s in (t, t.replace(" = ", "="), t.replace(" ", ""), t[:-2] if q.text2 == "NEXT?" else t):
+        if BIG.width(s) <= 63:
+            return s
+    return None
 
 
 def question(g, q, y=7):
-    g.text(q.text, 32, y, WHITE, align="center")
+    big = big_text(q)
+    if big:
+        g.text(big, 32, y - 1 if q.text2 else y + 2, WHITE, font=BIG, align="center")
+    else:
+        g.text(q.text, 32, y, WHITE, align="center")
     if q.text2:
         g.text(q.text2, 32, y + 7, 0x909090, align="center")
 
@@ -19,6 +37,10 @@ def question(g, q, y=7):
 def options(g, q, y0, out=(), reveal=False, chosen=None):
     """The 4 answers in a diamond. out = buttons already ruled out (shown grey).
     reveal = True: right answer boxed in green, a wrong pick in red."""
+    big = all([BIG.width(t) <= 18 for t in q.options])       # big letters if all four fit
+    font, h = (BIG, 7) if big else (SMALL, 5)
+    if big:
+        y0 -= 1
     for i, b in enumerate(BUTTONS):
         cx, dy = SPOTS[b]
         text = q.options[i]
@@ -27,9 +49,9 @@ def options(g, q, y0, out=(), reveal=False, chosen=None):
             col = 0x303030
         if reveal and i != q.correct and chosen != i:
             col = 0x303030
-        w = g.text(text, cx, y0 + dy, col, align="center")
+        w = g.text(text, cx, y0 + dy, col, font=font, align="center")
         if reveal and (i == q.correct or i == chosen):
-            g.box(cx - w // 2 - 2, y0 + dy - 1, w + 4, 7, 0x00FF40 if i == q.correct else 0xFF2020)
+            g.box(cx - w // 2 - 2, y0 + dy - 1, w + 4, h + 2, 0x00FF40 if i == q.correct else 0xFF2020)
 
 
 def button_for(pad):

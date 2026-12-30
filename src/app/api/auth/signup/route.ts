@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createUserAccount } from '@/lib/server/accounts';
 import { cleanUsername, jsonError, readJson, validDisplayName } from '@/lib/server/http';
 import { constantTimeSecretEqual } from '@/lib/server/passwords';
-import { createSession, setSessionCookie } from '@/lib/server/session';
+import { createSession, sessionMaxAge, setSessionCookie } from '@/lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,8 +32,8 @@ export async function POST(request: Request) {
   if (!result.account) return jsonError(result.error, 400);
   const { user } = result.account;
 
-  const token = await createSession(user.id);
+  const token = await createSession(user.id, sessionMaxAge(user.role));
   const response = NextResponse.json({ user }, { status: 201 });
-  setSessionCookie(response, token);
+  setSessionCookie(response, token, sessionMaxAge(user.role));
   return response;
 }

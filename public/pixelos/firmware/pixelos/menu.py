@@ -18,10 +18,12 @@ class Menu:
         self.slide = 0
         self.scroll = 0
         self.t = 0
+        self.dirty, self.seen = True, None
 
     def start(self, ctx):
         apps = ctx.os.apps
         hist = ctx.os.switches
+        self.dirty, self.seen = True, None
         last = hist[-2] if len(hist) >= 2 else None
         for n, a in enumerate(apps):
             if a[0] == last:
@@ -29,6 +31,9 @@ class Menu:
         self.slide = 0
         self.scroll = 0
         self.t = 0
+
+    def resumed(self, ctx):
+        self.seen = None          # the help card was on top: draw again
 
     def current(self, ctx):
         return ctx.os.apps[self.i][0] if ctx.os.apps else None
@@ -59,6 +64,11 @@ class Menu:
             return "clock"
         if inp.hit("X"):
             return "help"
+        # nothing moved? Then don't draw: a quiet board keeps the picture steady
+        see = (self.i, self.slide, ctx.t and (ctx.t.tm_hour, ctx.t.tm_min), ctx.connected(1) or ctx.connected(2),
+               int(self.t * 20) if self.i < len(ctx.os.apps) and
+               ctx.gfx.text_width(ctx.os.apps[self.i][1]) > 62 else 0)
+        self.dirty, self.seen = see != self.seen, see
 
     def draw(self, ctx):
         g = ctx.gfx

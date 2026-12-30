@@ -10,6 +10,9 @@ if (typeof window !== 'undefined') {
 
 export const SESSION_COOKIE = 'bw_session';
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
+/** Players stay logged in on their own iPad for half a year after the last visit. Admins: 30 days. */
+export const PLAYER_SESSION_MAX_AGE = 60 * 60 * 24 * 180;
+export const sessionMaxAge = (role: unknown) => (role === 'user' ? PLAYER_SESSION_MAX_AGE : SESSION_MAX_AGE);
 const REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
 
 export type SessionRole = 'user' | 'admin' | 'superuser';
@@ -41,11 +44,11 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
-export async function createSession(userId: string): Promise<string> {
+export async function createSession(userId: string, maxAge = SESSION_MAX_AGE): Promise<string> {
   const db = getDb();
   const token = randomBytes(32).toString('base64url');
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_MAX_AGE * 1000);
+  const expiresAt = new Date(now.getTime() + maxAge * 1000);
   const { error } = await db.from(TABLES.sessions).insert({
     user_id: userId,
     token_hash: hashToken(token),
@@ -57,13 +60,13 @@ export async function createSession(userId: string): Promise<string> {
   return token;
 }
 
-export function setSessionCookie(response: NextResponse, token: string): void {
+export function setSessionCookie(response: NextResponse, token: string, maxAge = SESSION_MAX_AGE): void {
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: SESSION_MAX_AGE,
+    maxAge,
   });
 }
 
@@ -123,10 +126,11 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
   if (profileError || !profile) return null;
 
   const lastSeen = new Date(session.last_seen_at).getTime();
+  const maxAge = sessionMaxAge(user.role);
   if (!Number.isFinite(lastSeen) || now.getTime() - lastSeen >= REFRESH_AFTER_MS) {
     await db.from(TABLES.sessions).update({
       last_seen_at: now.toISOString(),
-      expires_at: new Date(now.getTime() + SESSION_MAX_AGE * 1000).toISOString(),
+      expires_at: new Date(now.getTime() + maxAge * 1000).toISOString(),
     }).eq('id', session.id);
     try {
       const cookieStore = await nextCookies();
@@ -135,7 +139,7 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
         path: '/',
-        maxAge: SESSION_MAX_AGE,
+        maxAge,
       });
     } catch {
       // Unit tests and non-Next callers do not have a mutable cookie store.

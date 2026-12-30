@@ -11,6 +11,15 @@ try:
 except ImportError:
     bitmaptools = None
 
+# The panel has only a few steps of light, so plain dimming makes colours look the same (at brightness 1
+# seven pairs did). So: for white = 2, 3, 4, 5, 6 steps, our 16 colours mixed by hand. 420 = red 4,
+# green 2, blue 0. A lonely step 1 is the shortest flash, and that one shakes: used as little as we can.
+TINTS = ("000001102021110111122222200210220020002022202221",
+         "000002201021210111222333300320330030013023312321",
+         "000002202021210222233444400420440040014034423432",
+         "000002302031310222333555500520550050015045523542",
+         "000002302032310222444666600630660060026046624642")
+
 DIR = "/paint"
 SLOTS = 6
 MAGIC = b"PXP1"
@@ -178,6 +187,15 @@ def erase_(n):
             os.remove(path(n, end))
         except OSError:
             pass
+
+
+def tint(g):
+    """Give the 16 paint colours their hand-mixed light for the brightness of right now."""
+    top = max(2, (int(255 * g.level) + 8) // 16)         # white, in steps
+    t, f = TINTS[min(top, 6) - 2], 16 * max(top, 6) / 6
+    for k in range(1, 16):
+        r, gr, b = [min(255, int(int(ch) * f)) for ch in t[3 * k:3 * k + 3]]
+        g.pal[g.c(PAL16[k])] = (r << 16) | (gr << 8) | b
 
 
 _fast = hasattr(bitmaptools, "arrayblit")

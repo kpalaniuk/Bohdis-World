@@ -1,7 +1,9 @@
 # paintcards.py - the parts of Pixel Paint around the canvas: the little bar, the
 # COLOURS + TOOLS card (B), and MY PICTURES (in the pause menu).
 from pixelos import paintbg
-from pixelos.gfx import PAL16, HEXD, WHITE, YELLOW
+from pixelos.gfx import PAL16, HEXD, WHITE, BLUE, YELLOW
+
+REST_MS, SAVE_MS = 2000, 20000      # save when no button was touched for 2 s, at most every 20 s
 
 TOOLS = ("PEN", "LINE", "BOX", "CIRCLE", "FILL", "STAMP")
 PEN, LINE, BOX, CIRCLE, FILL, STAMP = range(6)
@@ -39,7 +41,34 @@ class Cards:
         g.rect(1, y + 1, 5, 5, PAL16[p.color] if p.color else 0x303030)
         name = "ERASER" if p.color == 0 and p.tool == PEN else TOOLS[p.tool]
         g.text("{} {}".format(name, p.size), 8, y + 1, WHITE)
-        g.text("X{}".format(self.pos - self.low), 63, y + 1, 0x909090, align="right")
+
+    # ---------------------------------------------------------------- the cursor (on = the cross is lit)
+    def draw_cursor(self, g, p, n, on):
+        reach = 2 + p.size // 2
+        far = 12 if p.tool == STAMP and p.size > 2 else 8 if p.tool == STAMP else 3
+        self.over.append((max(0, p.y - far), min(64, p.y + far + 1)))
+        if p.tool == STAMP and not p.stroke:
+            if on:
+                for x, y in self.stamp_cells(p):
+                    g.rect(x, y, p.size, p.size, PAL16[p.color] if p.color else 0x404040)
+            return
+        g.px(p.x, p.y, PAL16[p.color] if p.color else 0x404040)
+        if not on:
+            return
+        two = self.pens[1].on
+        for dx, dy in ((reach, 0), (-reach, 0), (0, reach), (0, -reach)):
+            x, y = p.x + dx, p.y + dy
+            if 0 <= x < 64 and 0 <= y < 64:
+                light = self.px[y * 64 + x] in (6, 7, 10, 15)
+                g.px(x, y, (YELLOW if n else BLUE) if two else 0 if light else WHITE)
+
+    # ---------------------------------------------------------------- saving while you rest
+    def rest_save(self, ctx, inp):
+        """A save stops everything for 0.3 s: never do it while somebody is drawing."""
+        if inp.p1.held or inp.p2.held or inp.arcade.held:
+            self.busy_at = ctx.now
+        elif self.changed and ctx.now - self.busy_at > REST_MS and ctx.now - self.saved_at > SAVE_MS:
+            self.settle(ctx)
 
     # ---------------------------------------------------------------- our lines in the pause menu
     def pause_pick(self, ctx, what):
@@ -59,7 +88,7 @@ class Cards:
             if what == "new":
                 self.begin()
                 self.px[:] = bytearray(4096)
-                self.edited(ctx)
+                self.changed = True
                 self.redraw()
                 self.say(ctx, "NEW! X=UNDO")
             else:
@@ -132,9 +161,13 @@ class Cards:
         g.text("ERASER" if on == 0 else "{} #{:06X}".format(HEXD[on], PAL16[on]), 1, 1, WHITE)
         for k in range(16):
             x, y = k % 8 * 8, 8 + k // 8 * 8
-            g.rect(x + 1, y + 1, 6, 6, PAL16[k] if k else 0x202020)
+            if k:
+                g.rect(x + 1, y + 1, 6, 6, PAL16[k])
+            else:                       # the eraser: a red cross
+                g.line(x + 1, y + 1, x + 6, y + 6, PAL16[8])
+                g.line(x + 6, y + 1, x + 1, y + 6, PAL16[8])
             if k == p.color:
-                g.rect(x + 3, y + 3, 2, 2, 0 if k in (6, 7, 10, 15) else WHITE)
+                g.rect(x + 3, y + 3, 2, 2, 0 if k in (6, 7, 10, 13, 15) else WHITE)
         for k in range(6):
             g.icon(ICONS[k], 3 + k * 10, 28)
             if k == p.tool:
