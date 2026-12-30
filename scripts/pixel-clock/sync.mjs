@@ -18,5 +18,6 @@ function run(script, extra) {
 
 run('copy-firmware.mjs', path ? [path] : []);
 run('copy-guide.mjs', args);
+run('make-shelf.mjs', []);
 if (existsSync(join(findRepo(path), 'book/build-book.html'))) run('extract-book.mjs', path ? [path] : []);
 else console.log('no build book there: BUILD and FIX IT stay as they are');

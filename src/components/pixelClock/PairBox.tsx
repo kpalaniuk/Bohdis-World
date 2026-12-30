@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { ClockView } from '@/lib/pixelClock/clock';
 import { api } from '@/lib/pixelClock/useClock';
-import { Btn, Note, Panel } from './bits';
-import { useNow } from './ClockCard';
+import { Btn, Note, Panel, useNow } from './bits';
 
 const LENGTH = 6;
 

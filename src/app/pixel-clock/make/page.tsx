@@ -20,8 +20,8 @@ const HEADER = `# YOUR OWN APP
 `;
 
 async function fetchExample(): Promise<string> {
-  const manifest = await (await fetch('/pixelos/manifest.json')).json();
-  const code = await (await fetch(`/pixelos/firmware/apps/_my_app.py?v=${manifest.version}`)).text();
+  const { loadPixelOS } = await import('@/lib/pixelClock/runtime');
+  const code = (await loadPixelOS())['firmware/apps/_my_app.py'];
   // Its first comment is about copying files to the clock. Here a button does that.
   return code.replace(/^(?:#.*\n|\s*\n)+/, HEADER);
 }

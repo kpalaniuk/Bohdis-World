@@ -1,10 +1,8 @@
 'use client';
 
-// Runs the real PixelOS (Python) in the browser with Pyodide. Loaded only on the Pixel Clock
-// play / make pages: the ~10 MB Python runtime comes from the jsDelivr CDN the first time.
+// Runs the real PixelOS (Python) in the browser with Pyodide. Loaded only on the Pixel Clock play / make pages.
+import { MANIFEST_URL, PYTHON_CDN, PYTHON_DIR, PYTHON_LOCK, bundleUrl } from './pythonFiles';
 
-export const PYODIDE_VERSION = '0.29.3';
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const FIRMWARE_DIR = '/pixel/firmware';
 const NVM_KEY = 'pixelos-nvm-v1';
 const FILES_KEY = 'pixelos-paint-v1';
@@ -46,7 +44,7 @@ interface Pyodide {
 
 declare global {
   interface Window {
-    loadPyodide?: (options: { indexURL: string }) => Promise<Pyodide>;
+    loadPyodide?: (options: { indexURL: string; lockFileContents?: string; packageBaseUrl?: string }) => Promise<Pyodide>;
     __pixelos?: { ready: boolean; frames: number; app: string; error?: string };
   }
 }
@@ -56,33 +54,72 @@ const logListeners = new Set<(line: string) => void>();
 
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(`script[data-pyodide="${src}"]`);
-    if (existing && window.loadPyodide) return resolve();
-    const script = existing ?? document.createElement('script');
+    const script = document.createElement('script');
     script.src = src;
     script.async = true;
-    script.dataset.pyodide = src;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Could not download Python. Check the Wi-Fi and reload.'));
-    if (!existing) document.head.appendChild(script);
+    script.onerror = () => { script.remove(); reject(new Error('Could not download Python. Check the Wi-Fi and reload.')); };
+    document.head.appendChild(script);
   });
 }
 
-async function getPyodide(onStatus: (text: string) => void): Promise<Pyodide> {
-  if (!pyodidePromise) {
-    pyodidePromise = (async () => {
-      onStatus('Downloading Python...');
-      await loadScript(`${PYODIDE_URL}pyodide.js`);
-      if (!window.loadPyodide) throw new Error('Python did not start.');
-      const pyodide = await window.loadPyodide({ indexURL: PYODIDE_URL });
-      const emit = (text: string) => logListeners.forEach((listener) => listener(text));
-      pyodide.setStdout({ batched: emit });
-      pyodide.setStderr({ batched: emit });
-      return pyodide;
-    })();
-    pyodidePromise.catch(() => { pyodidePromise = null; });
+/** The browser gets the big files while the small ones are still on their way. */
+function preload(name: string, as: 'script' | 'fetch') {
+  const href = PYTHON_DIR + name;
+  if (document.querySelector(`link[rel=preload][href="${href}"]`)) return;
+  const link = document.createElement('link');
+  Object.assign(link, { rel: 'preload', as, href });
+  link.crossOrigin = 'anonymous';
+  document.head.appendChild(link);
+}
+
+async function startPython(): Promise<Pyodide> {
+  try {
+    preload('pyodide.asm.js', 'script');
+    preload('pyodide.asm.wasm', 'fetch');
+    preload('python_stdlib.zip', 'fetch');
+    if (!window.loadPyodide) await loadScript(`${PYTHON_DIR}pyodide.js`);
+    return await window.loadPyodide!({ indexURL: PYTHON_DIR, lockFileContents: PYTHON_LOCK, packageBaseUrl: PYTHON_CDN });
+  } catch (error) {
+    console.warn('Our copy of Python did not start, trying the official one.', error);
+    if (!window.loadPyodide) await loadScript(`${PYTHON_CDN}pyodide.js`);
+    if (!window.loadPyodide) throw new Error('Python did not start.');
+    return window.loadPyodide({ indexURL: PYTHON_CDN });
   }
+}
+
+function getPyodide(): Promise<Pyodide> {
+  pyodidePromise ??= startPython().then((pyodide) => {
+    const emit = (text: string) => logListeners.forEach((listener) => listener(text));
+    pyodide.setStdout({ batched: emit });
+    pyodide.setStderr({ batched: emit });
+    return pyodide;
+  });
+  pyodidePromise.catch(() => { pyodidePromise = null; });
   return pyodidePromise;
+}
+
+type PixelOSFiles = Record<string, string>;          // "webfakes.py", "firmware/code.py", ...
+
+/**
+ * PixelOS as the site has it NOW: manifest.json always comes fresh from the server, and everything else is
+ * asked for by that version. So kept files make it fast, but can never bring back old clock software.
+ */
+export async function loadPixelOS(): Promise<PixelOSFiles> {
+  const manifest = await (await fetch(MANIFEST_URL, { cache: 'no-cache' })).json() as { version: string; files: string[] };
+  try {
+    const response = await fetch(bundleUrl(manifest.version));
+    const bundle = await response.json() as { version: string; files: PixelOSFiles };
+    if (response.ok && bundle.version === manifest.version && manifest.files.every((file) => `firmware/${file}` in bundle.files)) return bundle.files;
+  } catch { /* not there: file by file */ }
+  // synthio missing? Then PixelOS uses its old beeps.
+  const names = ['webfakes.py', 'fake_synthio.py', ...manifest.files.map((file) => `firmware/${file}`)];
+  const sources = await Promise.all(names.map(async (name) => {
+    const response = await fetch(`/pixelos/${name}?v=${manifest.version}`);
+    if (!response.ok && name !== 'fake_synthio.py') throw new Error(`Missing ${name}`);
+    return response.ok ? response.text() : null;
+  }));
+  return Object.fromEntries(names.flatMap((name, i) => (sources[i] === null ? [] : [[name, sources[i]]])));
 }
 
 function readNvm(): Uint8Array | null {
@@ -237,23 +274,11 @@ export class PixelOSRuntime {
 
   /** Downloads Python (first time), copies PixelOS into it and boots to the clock. */
   static async start(onStatus: (text: string) => void = () => {}): Promise<PixelOSRuntime> {
-    const pyodide = await getPyodide(onStatus);
-    onStatus('Copying PixelOS...');
-    const manifest = await (await fetch('/pixelos/manifest.json', { cache: 'no-cache' })).json() as { version: string; files: string[] };
-    const sources = await Promise.all([
-      fetch(`/pixelos/webfakes.py?v=${manifest.version}`).then((r) => r.text()),
-      // synthio. Not there? Then PixelOS uses its old beeps.
-      fetch(`/pixelos/fake_synthio.py?v=${manifest.version}`).then((r) => (r.ok ? r.text() : '')),
-      ...manifest.files.map((file) => fetch(`/pixelos/firmware/${file}?v=${manifest.version}`).then((r) => {
-        if (!r.ok) throw new Error(`Missing ${file}`);
-        return r.text();
-      })),
-    ]);
+    onStatus('Downloading Python...');
+    const [pyodide, files] = await Promise.all([getPyodide(), loadPixelOS()]);
     pyodide.FS.mkdirTree(`${FIRMWARE_DIR}/pixelos`);
     pyodide.FS.mkdirTree(`${FIRMWARE_DIR}/apps`);
-    pyodide.FS.writeFile('/pixel/webfakes.py', sources[0]);
-    if (sources[1]) pyodide.FS.writeFile('/pixel/fake_synthio.py', sources[1]);
-    manifest.files.forEach((file, index) => pyodide.FS.writeFile(`${FIRMWARE_DIR}/${file}`, sources[index + 2]));
+    for (const [name, source] of Object.entries(files)) pyodide.FS.writeFile(`/pixel/${name}`, source);
     pyodide.runPython("import sys\nif '/pixel' not in sys.path: sys.path.insert(0, '/pixel')");
     onStatus('Starting PixelOS...');
     const runtime = new PixelOSRuntime(pyodide);

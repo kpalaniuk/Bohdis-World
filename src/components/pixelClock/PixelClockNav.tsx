@@ -2,31 +2,33 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BookOpen, Clock, Code2, Gamepad2, Hammer, Lock, Trophy, Wrench } from 'lucide-react';
 
 export const SECTIONS = [
-  { href: '/pixel-clock', label: 'MY CLOCK' },
-  { href: '/pixel-clock/play', label: 'PLAY' },
-  { href: '/pixel-clock/guide', label: 'GUIDE' },
-  { href: '/pixel-clock/make', label: 'MAKE AN APP' },
-  { href: '/pixel-clock/live', label: "WHAT'S LIVE" },
-  { href: '/pixel-clock/build', label: 'BUILD' },
-  { href: '/pixel-clock/xp', label: 'XP & RANK' },
-  { href: '/pixel-clock/fix-it', label: 'FIX IT' },
+  { href: '/pixel-clock', icon: Clock, label: 'MY CLOCK' },
+  { href: '/pixel-clock/play', icon: Gamepad2, label: 'PLAY' },
+  { href: '/pixel-clock/guide', icon: BookOpen, label: 'GUIDE' },
+  { href: '/pixel-clock/make', icon: Code2, label: 'MAKE AN APP' },
+  { href: '/pixel-clock/live', icon: Lock, label: "WHAT'S LIVE" },
+  { href: '/pixel-clock/build', icon: Hammer, label: 'BUILD' },
+  { href: '/pixel-clock/xp', icon: Trophy, label: 'XP & RANK' },
+  { href: '/pixel-clock/fix-it', icon: Wrench, label: 'FIX IT' },
 ] as const;
 
+/** One row on an iPad, two on a phone. */
 export function PixelClockNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Pixel Clock" className="flex flex-wrap justify-center gap-2 mb-6">
-      {SECTIONS.map(({ href, label }) => {
+    <nav aria-label="Pixel Clock" className="grid grid-cols-4 min-[700px]:grid-cols-8 gap-1.5 mb-4">
+      {SECTIONS.map(({ href, label, icon: Icon }) => {
         const active = pathname === href;
         return (
           <Link key={href} href={href} aria-current={active ? 'page' : undefined}
-            className={`inline-flex items-center min-h-11 px-3 py-2 border-4 font-pixel text-[10px] transition-colors ${active
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-14 px-0.5 border-4 font-lcd text-base min-[700px]:text-lg leading-none whitespace-nowrap active:translate-y-[2px] ${active
               ? 'bg-foamy-green border-pixel-black text-pixel-black'
-              : 'bg-pixel-black/90 border-pixel-shadow text-gray-300 hover:border-foamy-green hover:text-foamy-green'}`}
-            style={{ boxShadow: '3px 3px 0 #1a1a1a' }}>
-            {label}
+              : 'bg-pixel-black border-pixel-shadow text-gray-200 hover:border-foamy-green hover:text-foamy-green'}`}
+            style={{ boxShadow: '3px 3px 0 #000' }}>
+            <Icon size={20} aria-hidden /><span>{label}</span>
           </Link>
         );
       })}

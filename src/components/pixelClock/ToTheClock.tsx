@@ -6,7 +6,7 @@ import type { MyApp } from '@/lib/pixelClock/useApps';
 import type { Clock } from '@/lib/pixelClock/useClock';
 import { Btn, BtnLink, Note, Panel } from './bits';
 import { DadPad } from './DadPad';
-import { RemoveButton } from './Dashboard';
+import { RemoveButton } from './RemoveButton';
 
 const WHERE = '/sign-in?bohdi=1&next=/pixel-clock/make';
 

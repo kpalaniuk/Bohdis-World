@@ -8,8 +8,9 @@ export const metadata: Metadata = {
 
 export default function PixelClockLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen p-4 md:p-8">
-      <div className="max-w-5xl mx-auto">
+    <div className="min-h-screen p-4 md:px-8">
+      <div className="pc-sky fixed inset-0 print:hidden" aria-hidden />
+      <div className="relative max-w-5xl mx-auto">
         <PixelClockNav />
         {children}
       </div>

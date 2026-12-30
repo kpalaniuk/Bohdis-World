@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Our own copies (SIL Open Font License, from Google Fonts: Latin letters). Another version? Another file name. */
+@font-face {
+  font-family: 'Press Start 2P';
+  font-display: swap;
+  src: url('/fonts/press-start-2p.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'VT323';
+  font-display: swap;
+  src: url('/fonts/vt323.woff2') format('woff2');
+}
+
 :root {
   /* 8-bit Color Palette */
   --foamy-green: #98D8AA;
@@ -332,3 +344,24 @@ input:focus-visible {
     overscroll-behavior-y: contain;
   }
 }
+
+/* ---- Pixel Clock pages ---- */
+/* Ready-made pages (see EARLY_SCRIPT): the gate first, and the dashboard's shadow for who was logged in here. */
+html[data-gate='new'] [data-before-gate] { visibility: hidden; }
+html[data-player] [data-when='guest'],
+html:not([data-player]) [data-when='player'] { display: none; }
+
+/* A night sky out of dots, like the LED panel. */
+.pc-sky {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.07) 2px, transparent 2.5px) 0 0 / 16px 16px,
+    linear-gradient(#0b0f24 0 35%, #101838 35% 65%, #16234d 65% 85%, #1d2f63 85%);
+}
+.pc-tile { transition: transform 0.12s steps(3); }
+.pc-tile:hover { border-color: var(--foamy-green); }
+.pc-dots::after { content: '...'; }
+@media (prefers-reduced-motion: no-preference) {
+  .pc-tile:active { transform: scale(0.97); }
+  .pc-dots::after { display: inline-block; width: 3ch; text-align: left; overflow: hidden; white-space: nowrap; vertical-align: bottom; animation: pc-dots 0.9s steps(4, jump-none) infinite; }
+}
+@keyframes pc-dots { from { width: 0; } to { width: 3ch; } }

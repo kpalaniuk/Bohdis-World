@@ -18,31 +18,49 @@ export function frameColors(pixels: Uint8Array, palette: number[]): Uint32Array 
   return out;
 }
 
+/** 64x64 dots in one go: the picture is scaled up, and a mask with 4,096 round holes goes on top. */
 export class LedPainter {
   private last: Uint32Array | null = null;
-  constructor(private ctx: CanvasRenderingContext2D, private cell: number) {}
+  private small: CanvasRenderingContext2D;
+  private image: ImageData;
+  private dots: Uint32Array;
+  private mask: HTMLCanvasElement;
 
-  reset() { this.last = null; }
+  constructor(private ctx: CanvasRenderingContext2D, private cell: number) {
+    const canvas = (size: number) => Object.assign(document.createElement('canvas'), { width: size, height: size });
+    this.small = canvas(SIZE).getContext('2d')!;
+    this.image = this.small.createImageData(SIZE, SIZE);
+    this.dots = new Uint32Array(this.image.data.buffer);
+    this.mask = canvas(SIZE * cell);
+    const holes = this.mask.getContext('2d')!;
+    holes.fillStyle = '#050505';
+    holes.fillRect(0, 0, SIZE * cell, SIZE * cell);
+    holes.globalCompositeOperation = 'destination-out';
+    holes.beginPath();
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      const x = (i % SIZE + 0.5) * cell;
+      const y = (Math.floor(i / SIZE) + 0.5) * cell;
+      holes.moveTo(x + cell * 0.42, y);
+      holes.arc(x, y, cell * 0.42, 0, Math.PI * 2);
+    }
+    holes.fill();
+  }
 
   draw(colors: Uint32Array) {
-    const { ctx, cell } = this;
-    const r = cell * 0.42;
-    if (!this.last) {
-      ctx.fillStyle = '#050505';
-      ctx.fillRect(0, 0, SIZE * cell, SIZE * cell);
-    }
+    const { ctx, cell, last } = this;
+    let same = last !== null;
     for (let i = 0; i < colors.length; i++) {
       const c = colors[i];
-      if (this.last && this.last[i] === c) continue;
-      const x = (i % SIZE) * cell;
-      const y = Math.floor(i / SIZE) * cell;
-      ctx.fillStyle = '#050505';
-      ctx.fillRect(x, y, cell, cell);
-      ctx.fillStyle = c === 0 ? '#161616' : cssColor(c);
-      ctx.beginPath();
-      ctx.arc(x + cell / 2, y + cell / 2, r, 0, Math.PI * 2);
-      ctx.fill();
+      if (last && last[i] === c) continue;
+      same = false;
+      // 0xRRGGBB to the canvas's ABGR. A dark LED is still a little visible.
+      this.dots[i] = c === 0 ? 0xff161616 : (0xff000000 | (c & 0xff) << 16 | (c & 0xff00) | (c >> 16 & 0xff)) >>> 0;
     }
+    if (same) return;
     this.last = colors;
+    this.small.putImageData(this.image, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.small.canvas, 0, 0, SIZE * cell, SIZE * cell);
+    ctx.drawImage(this.mask, 0, 0);
   }
 }

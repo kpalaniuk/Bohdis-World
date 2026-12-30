@@ -4,6 +4,7 @@
 // Starts three things: a pretend database (empty, in memory), a pretend clock with its bridge, and the
 // site (next dev). It never uses .env.local, the real database or the real clock. Ctrl-C ends all of it.
 //   --built   use `next start` (after `next build`), as the Playwright tests do
+//   --like-real  the pretend helper asks for work as often as the real one (measure.mjs)
 //   --port N  the site's port (default 3220). The pretend clock's own page is on port N + 1.
 import { spawn } from 'node:child_process';
 import { randomBytes, createHash } from 'node:crypto';
@@ -37,7 +38,7 @@ async function seed() {
 }
 await seed();
 
-const bridge = new FakeBridge({ site: `http://${host}:${port}`, token, pace: flag('--fast') ? 150 : 900, log: console.log });
+const bridge = new FakeBridge({ site: `http://${host}:${port}`, token, pace: flag('--fast') ? 150 : 900, likeReal: flag('--like-real'), log: console.log });
 
 const page = () => `<!doctype html><meta name=viewport content="width=device-width"><title>Pretend clock</title>
 <style>body{background:#111;color:#eee;font:18px monospace;text-align:center}#s{width:300px;height:300px;margin:20px auto;background:#000;border:12px solid #333;display:flex;flex-direction:column;justify-content:center;gap:12px;font-size:26px;overflow:hidden}b{font-size:52px;color:#ffec27}button{font:inherit;padding:12px;margin:4px;background:#333;color:#fff;border:2px solid #98D8AA}</style>
@@ -54,7 +55,10 @@ const ACTIONS = {
   plug: () => { bridge.clock.online = true; },
   sleep: async () => { bridge.awake = false; await supabase.sql("UPDATE bohdi_clock_devices SET last_seen_at = NOW() - INTERVAL '5 minutes'"); },
   wake: () => { bridge.awake = true; },
-  reset: async () => { await seed(); bridge.reset(); },
+  // Nobody looked for a while, and the helper just started its 15 seconds of waiting.
+  slow: async () => { await supabase.sql('UPDATE bohdi_clock_devices SET active_at = NULL'); bridge.until = Date.now() + 15_000; },
+  now: () => { bridge.until = 0; },
+  reset: async () => { await seed(); bridge.reset(); bridge.until = 0; },
 };
 
 // The database is only for the site on this Mac: always 127.0.0.1, never the Wi-Fi.

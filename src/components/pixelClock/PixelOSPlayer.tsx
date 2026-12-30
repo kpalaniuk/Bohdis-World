@@ -222,7 +222,7 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
               {status === 'error' ? 'UH OH' : 'LOADING PIXELOS'}
             </div>
             <p className="font-lcd text-white text-lg mt-3">{message}</p>
-            {status === 'loading' && <p className="font-lcd text-gray-400 text-sm mt-2">The first time takes a little while: it downloads a whole Python.</p>}
+            {status === 'loading' && <p className="font-lcd text-gray-400 text-sm mt-2">The first time takes a few seconds: it downloads a whole Python.</p>}
             {status === 'error' && <button type="button" className="mt-4 font-pixel text-xs text-pixel-black bg-foamy-green px-3 py-2" onClick={() => window.location.reload()}>TRY AGAIN</button>}
           </div>
         )}

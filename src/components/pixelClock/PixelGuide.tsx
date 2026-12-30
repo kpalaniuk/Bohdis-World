@@ -19,6 +19,16 @@ export function PixelGuide() {
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState(false);
   const [here, setHere] = useState(INDEX[0].id);
+  // The pictures you see come first. The others follow, so that printing has them all.
+  useEffect(() => {
+    const timer = setTimeout(() => document.querySelectorAll<HTMLImageElement>('[data-shot] img').forEach((img) => { img.loading = 'eager'; }), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  // He can type before our JavaScript is there: take that word over.
+  useEffect(() => {
+    const timer = setTimeout(() => { if (box.current?.value) setQuery(box.current.value); });
+    return () => clearTimeout(timer);
+  }, []);
   const box = useRef<HTMLInputElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const words = searchWords(query);

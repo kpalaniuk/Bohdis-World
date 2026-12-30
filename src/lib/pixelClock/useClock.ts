@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { takeEarly } from './early';
 import { isOpen, type ClockJob, type ClockView, type JobKind } from './clock';
 
 export interface Answer { ok: boolean; message: string; job?: ClockJob }
@@ -20,6 +21,10 @@ export async function api<T>(url: string, method = 'GET', body?: unknown, keepal
 }
 
 const IDLE_MS = 5 * 60_000;
+/** A job that just left: look often, so the page knows it as soon as the clock did it. */
+const HURRY_MS = 10_000;
+/** A job is done: the clock's new list of apps and its status come with the helper's next question, 2 seconds later. */
+const AFTER_MS = 5000;
 
 /**
  * The live clock. Asks often while something happens, slowly when nothing does or nobody touched the
@@ -38,6 +43,8 @@ export function useClock(enabled: boolean) {
     let asked = 0;
     let failures = 0;
     let touched = Date.now();
+    let doneAt = 0;
+    const seenAt = new Map<string, number>();          // open jobs: since when?
     const touch = () => { touched = Date.now(); };
 
     const ask = async () => {
@@ -45,7 +52,7 @@ export function useClock(enabled: boolean) {
       if (stopped || document.hidden) return;
       const turn = ++asked;
       const idle = Date.now() - touched > IDLE_MS;
-      const { data } = await api<ClockView>(`/api/clock${idle ? '?idle=1' : ''}`);
+      const data = await takeEarly<ClockView>('clock') ?? (await api<ClockView>(`/api/clock${idle ? '?idle=1' : ''}`)).data;
       if (stopped || turn !== asked) return;          // a newer question is on its way
       let next = 5000;
       if (data) {
@@ -53,13 +60,16 @@ export function useClock(enabled: boolean) {
         setLost(false);
         setView(data);
         for (const job of data.jobs) {
-          if (isOpen(job)) next = 1500;
-          else {
+          if (isOpen(job)) {
+            if (!seenAt.has(job.id)) seenAt.set(job.id, Date.now());
+            next = Math.min(next, Date.now() - seenAt.get(job.id)! < HURRY_MS ? 500 : 1500);
+          } else {
+            if (seenAt.delete(job.id)) doneAt = Date.now();
             waiting.current.get(job.id)?.(job);
             waiting.current.delete(job.id);
           }
         }
-        if (next > 1500) next = idle ? 30_000 : data.paired && data.bridgeOnline ? 5000 : 12_000;
+        if (next > 1500) next = Date.now() - doneAt < AFTER_MS ? 1000 : idle ? 30_000 : data.paired && data.bridgeOnline ? 5000 : 12_000;
       } else {
         failures += 1;
         if (failures > 1) setLost(true);

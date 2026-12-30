@@ -55,6 +55,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Python for the browser: compressed files, not ours.
+    "public/pixelos/python/**",
   ]),
 ]);
 

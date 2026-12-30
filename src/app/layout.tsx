@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { GameWrapper } from "@/components/GameWrapper";
+import { EARLY_SCRIPT } from "@/lib/pixelClock/early";
 import "./globals.css";
 
 const SITE_DESCRIPTION =
@@ -55,16 +56,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
         />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
-          rel="stylesheet"
-        />
+        <script dangerouslySetInnerHTML={{ __html: EARLY_SCRIPT }} />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/press-start-2p.woff2" crossOrigin="anonymous" />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/vt323.woff2" crossOrigin="anonymous" />
       </head>
       <body className="bg-pixel-black text-white overflow-x-hidden">
         <AuthProvider>

@@ -24,7 +24,9 @@ The site never shows quiz questions, answers or vault content. Only mission name
   - `/paint` is a pretend folder. When a picture changes, `tick()` returns the files and the page saves them.
   - 1 PLAYER / 2 PLAYERS plugs the second controller out or in. Tilt always reads "flat".
 - `/pixel-clock/play?app=snake` opens an app right away. The guide links there.
-- Pyodide `v0.29.3` loads from jsDelivr only on `/play` and `/make` (about 10 MB the first time, then cached).
+- Python is our own small copy of Pyodide `v0.29.3` in `public/pixelos/python/0.29.3-1/` (2.9 MB, already Brotli-compressed; `next.config.ts` sends `Content-Encoding: br`). It has only the standard library modules PixelOS and his apps need. If it doesn't start, the player takes the official one from jsDelivr. Another Python version or module list: change the folder name too (`pythonFiles.ts`), because browsers keep these files for a year, then run `node scripts/pixel-clock/make-python.mjs`.
+- The PixelOS files come as one bundle, `/pixelos/run/<version>`. The version is a hash of the files. The page asks for `manifest.json` every time (`no-cache`), so an old bundle is never used. There is no service worker, on purpose.
+- The dashboard downloads these files in the background, so PLAY opens faster after it.
 - Button rules, the same in every app: B = OK, Y = back, A = go/change, X = help, START = pause, SELECT = out. The guide has the exceptions.
 - Keys:
   - P1: WASD plus T/F/H/G (X/Y/A/B as a diamond), Q/E for L/R, 1/2 for SELECT/START.
@@ -42,7 +44,7 @@ python3 scripts/pixel-clock/webfakes_check.py   # boots the firmware and runs ev
 ```
 When the firmware folder has a `release.json` (written after a load on the clock), the sync first compares every file with its sha256. One difference and it stops, and nothing on the site changes. `/pixel-clock/live` shows that release. That includes the template `apps/_my_app.py`: it is loaded on the clock too, although it never runs there.
 
-The sync runs three scripts: `copy-firmware.mjs`, `copy-guide.mjs`, `extract-book.mjs`.
+The sync runs four scripts: `copy-firmware.mjs`, `copy-guide.mjs`, `make-shelf.mjs` (the small LED pictures and letters for the home page), `extract-book.mjs`.
 
 ### The guide
 Every word comes from `docs/guide.json` in the Pixel Clock repo. Never edit `src/lib/pixelClock/guide.json` here. The clock's test bench (`test/parts/guide.py`) fails when an app has no section, or when a line in its HELP isn't explained. `copy-guide.mjs` also makes WebP pictures from `shots/` (create them there with `tools/shots.py`), takes the app icons for sections without a picture, and stops if something private is in the text. New update? Add it to `whatsNew` with its date.
@@ -70,6 +72,13 @@ What keeps the clock safe:
 - The site can't change system files. It can only ask for `apps/my_<name>.py`.
 - An app needs a CHECK of exactly this code. The bridge runs that check, and runs it again before an install.
 - An app that can touch files, settings or the alarm waits for DAD'S CODE. It counts for that one install and that exact code. 5 wrong tries lock the pad for 15 minutes.
+
+### The clock on the home page
+`ledFace.ts` draws the clock's face and messages in the browser, dot by dot. `fast.test.ts` compares them with the real firmware: if the clock app changes its look, that test fails and `ledFace.ts` needs the same change. Games show their guide picture, not live play.
+
+### How fast is it?
+- `node scripts/pixel-clock/measure.mjs --runs 3` measures a production build with a 4x slower CPU and slow Wi-Fi, against the pretend clock.
+- `node scripts/pixel-clock/shots.mjs --out folder` takes pictures at iPad and phone size.
 
 ### Try it without a clock
 ```sh

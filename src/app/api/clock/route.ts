@@ -11,7 +11,11 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   const user = await requireUser(request);
   if (isErrorResponse(user)) return user;
-  const device = await findDevice(user.profileId);
+  const db = getDb();
+  const [device, { data: apps }] = await Promise.all([
+    findDevice(user.profileId),
+    db.from(TABLES.clockApps).select('slug, title, code, updated_at').eq('profile_id', user.profileId).order('created_at'),
+  ]);
   const paired = Boolean(device && device.profile_id === user.profileId);
   const online = Boolean(device && bridgeOnline(device));
   const view: ClockView = {
@@ -23,14 +27,11 @@ export async function GET(request: Request) {
     lastSeenAt: null, status: null, manifest: null, apps: [], jobs: [],
   };
   if (device && paired) {
-    const db = getDb();
     // Somebody is looking: the bridge asks more often. (Written at most every 30 seconds.)
-    if (!new URL(request.url).searchParams.has('idle') && Date.now() - new Date(device.active_at ?? 0).getTime() > 30_000) {
-      await db.from(TABLES.clockDevices).update({ active_at: new Date().toISOString() }).eq('id', device.id);
-    }
-    const [jobs, { data: apps }] = await Promise.all([
+    const looking = !new URL(request.url).searchParams.has('idle') && Date.now() - new Date(device.active_at ?? 0).getTime() > 30_000;
+    const [jobs] = await Promise.all([
       recentJobs(user.profileId, device.id),
-      db.from(TABLES.clockApps).select('slug, title, code, updated_at').eq('profile_id', user.profileId).order('created_at'),
+      looking ? db.from(TABLES.clockDevices).update({ active_at: new Date().toISOString() }).eq('id', device.id) : null,
     ]);
     Object.assign(view, {
       // Busy with a long check? The bridge may ask for jobs a little later.

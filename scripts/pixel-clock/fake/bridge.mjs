@@ -34,8 +34,9 @@ function parse(code) {
 }
 
 export class FakeBridge {
-  constructor({ site, token, pace = 700, log = () => {} }) {
-    Object.assign(this, { site, token, pace, log });
+  /** likeReal: ask the site again after `next` seconds, as the real bridge does. */
+  constructor({ site, token, pace = 700, likeReal = false, log = () => {} }) {
+    Object.assign(this, { site, token, pace, likeReal, log });
     this.running = false;
     this.reset();
   }
@@ -82,9 +83,10 @@ export class FakeBridge {
       let wait = 1000;
       if (this.awake) {
         try {
-          const { jobs } = await this.post('poll', { status: this.status(), manifest: this.manifest() });
+          const { jobs, next } = await this.post('poll', { status: this.status(), manifest: this.manifest() });
           for (const job of jobs) await this.work(job);
           if (jobs.length) wait = 50;
+          if (this.likeReal) { await this.doze(next); continue; }
         } catch (error) {
           if (this.running) this.log(`bridge: ${error.message}`);
           wait = 2000;
@@ -95,6 +97,11 @@ export class FakeBridge {
   }
 
   stop() { this.running = false; }
+
+  async doze(seconds) {
+    this.until = Date.now() + seconds * 1000;
+    while (this.running && Date.now() < this.until) await sleep(25);
+  }
 
   tell(job, state, message = '', extra = {}) { return this.post('result', { id: job.id, state, result: { message, checks: [], ...extra } }); }
 

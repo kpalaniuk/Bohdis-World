@@ -1,3 +1,5 @@
+import { takeEarly } from './pixelClock/early';
+
 export type UserRole = 'user' | 'admin' | 'superuser';
 
 export interface SimpleUser {
@@ -65,6 +67,8 @@ export async function signInSimple(username: string, password: string) {
   return { user: result.data?.user || null, error: result.error };
 }
 export async function getCurrentUser(): Promise<SimpleUser | null> {
+  const early = await takeEarly<{ user: SimpleUser | null }>('me');
+  if (early) return early.user || null;
   return (await request<{ user: SimpleUser | null }>('/api/auth/me')).data?.user || null;
 }
 export async function signOutSimple(): Promise<void> { await request('/api/auth/logout', { method: 'POST' }); }

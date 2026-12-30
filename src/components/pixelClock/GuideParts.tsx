@@ -1,7 +1,7 @@
 'use client';
 
 // The small pieces of THE GUIDE: key caps, rows, pictures.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PAL16 } from '@/lib/pixelClock/leds';
 import { iconFor, keyName, markParts, picturesFor, rowName, type GuideGroup, type GuideKey, type GuideRow, type GuideSection, type GuideShot } from '@/lib/pixelClock/guide';
 
@@ -69,10 +69,13 @@ export function LedIcon({ rows, label }: { rows: string[]; label: string }) {
 }
 
 function Shot({ shot, onMissing }: { shot: GuideShot; onMissing: () => void }) {
+  const img = useRef<HTMLImageElement>(null);
+  // It can fail before our JavaScript is there, and then onError never hears of it: ask once more.
+  useEffect(() => { const { current } = img; if (current?.complete && !current.naturalWidth) current.src = shot.src; }, [shot.src]);
   return (
     <figure data-shot>
       {/* eslint-disable-next-line @next/next/no-img-element -- small pixel art: must stay lossless and sharp */}
-      <img src={shot.src} width={320} height={320} alt={`The clock's screen. ${shot.caption}`} onError={onMissing} className="block w-full h-auto bg-black border-4 border-pixel-shadow" />
+      <img ref={img} src={shot.src} loading="lazy" width={320} height={320} alt={`The clock's screen. ${shot.caption}`} onError={onMissing} className="block w-full h-auto bg-black border-4 border-pixel-shadow" />
       <figcaption className="mt-1 font-lcd text-base leading-tight text-gray-300">{shot.caption}</figcaption>
     </figure>
   );
