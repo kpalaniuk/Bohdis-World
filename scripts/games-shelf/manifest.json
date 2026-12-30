@@ -1,0 +1,163 @@
+{
+  "sourceRef": "master",
+  "sourceCommit": "d12b7bafb4d9826c1fba4a17b575e0ea5f3d2503",
+  "choganRevision": "bfeacb33997c297afdc352004ee97602b956daef",
+  "date": "2026-12-30",
+  "files": [
+    {
+      "path": "games/blockdrop/icon.svg",
+      "sha256": "f9d466e85f8d921070e3681f9c9c43e285e0d04c56cc42d5a13e66fb0b6b141e",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/blockdrop/index.html",
+      "sha256": "80b5870038f0efa9e38c6f549d4ac30bab33a6eb76fa6f8bd3befb77394c4067",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/bowling/icon.svg",
+      "sha256": "07044904ad6317666f1cced8c8e961cfd9e9c707317fe1507dc7743906979783",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/bowling/index.html",
+      "sha256": "73b94f294b0b25fc6c6863d053b34478947348fefc8ef52525380db315addc27",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/bricktumble/icon.svg",
+      "sha256": "44280fcfa5c798aac619829a7170abc805ea5b5a47b3d600d5dd313af5902f99",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/bricktumble/index.html",
+      "sha256": "35a04b5381a1c637b8f47395f110d924831b3c6d130420da28f94e038ac28fc2",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/carrom/icon.svg",
+      "sha256": "4b864be695a159c6f1734a2d6e84caf6aff7d99314c2d6ce2d7dc375c2c734ef",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/carrom/index.html",
+      "sha256": "53d973a13c96e67fa05788047a85ece07d263e3bd0c95bd7867d2232ad45e07a",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/chess/icon.svg",
+      "sha256": "f27d4b2511059a004bf71b40d118b102c95d03d7837cac9cb25ea13113ce2a30",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/chess/index.html",
+      "sha256": "556d7d37de9fdc7fc08bdaeea997373f68910340a724d27775d796e4ca0376eb",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/chess/puzzles.js",
+      "sha256": "c9f8eb16b0a54995dfc9876967d9d220ad96059c586e4bd020fd096f38d60ec2",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/fourrow/icon.svg",
+      "sha256": "a44fdd07299da63b1c3a2f18aaeff9a4875a9a4662aa91740e5ee412e0b0741b",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/fourrow/index.html",
+      "sha256": "934efd6750238d6db7542ad66305538cba5131065a3a1317e294e22b924ba832",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/jigsaw/icon.svg",
+      "sha256": "d65966af906f7bff90c83745c97c5584695be42b45aa2279a23fc771df5e143f",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/jigsaw/index.html",
+      "sha256": "a0c73a1ff34618be410031ef37f4cb11bc9c16b938594a1295845d8508e5ddf0",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/minigolf/icon.svg",
+      "sha256": "e425dda4fb03c8449469589b6d426458cc803f19b00e2dce5db7c2dc78f64155",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/minigolf/index.html",
+      "sha256": "cd956c262b9e4fd32a0b5ba1f7124c8ede89a1f477f0f9d68f5206d48e45d355",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/motorush/icon.svg",
+      "sha256": "115a854061c4c35ab460a48d6568a99c9ff8070d585e5a08cc288191e051df4d",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/motorush/index.html",
+      "sha256": "aa68aa7851ff4f392ebd492734bf1ba048e2db7cbd6cfbf5b92ff5aa294df1a5",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/piano/icon.svg",
+      "sha256": "aa8d28bf5d4d140dd9a5f5f661ef436d6b2a49defde711ffe320c0ee19e2b373",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/piano/index.html",
+      "sha256": "8bdb3ee94217a3ab7a97f63eb4d26653231cc922765c1fb2bfde27e625fec6ab",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/tanks/icon.svg",
+      "sha256": "685d5201dafdf96c77ee5e5b0fff0e04a4f6bdb5c895a37408f9b96964cb0cc6",
+      "kind": "upstream"
+    },
+    {
+      "path": "games/tanks/index.html",
+      "sha256": "e3cb23f2d29e3e9229f8134b6aacbd775c1f10123c5d66f24e9323ca5ad334a1",
+      "kind": "upstream"
+    },
+    {
+      "path": "lib/chogan.css",
+      "sha256": "e27e15f45ceb62c2cfd188e55fef0c2e410cc15e6df4cd7675b598b33d1edfe5",
+      "kind": "upstream"
+    },
+    {
+      "path": "lib/chogan.js",
+      "sha256": "b774ca5da0b7d7e0774e66eb1d6ad541212e39d033b8c406e8970c7cc1218ab5",
+      "kind": "upstream"
+    },
+    {
+      "path": "lib/cue.js",
+      "sha256": "7c365ba470f7a8d5405141a8eaf91f0c3340e0285fee4b08a50c26cd300b144e",
+      "kind": "upstream"
+    },
+    {
+      "path": "lib/early.js",
+      "sha256": "a438e5bf970420e770d0e5f4c6d6d5c38d51121e622194d0fbe5a01b873a1694",
+      "kind": "upstream"
+    },
+    {
+      "path": "lib/ek-theme.css",
+      "sha256": "3d0cec0292cc7112a4e369104ccdfcb10b57e4b7328ccc044f5a5478915c4236",
+      "kind": "site"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "5d56a517b9046037b4a83024e79314c8f3b74f9b7144c7a68ac939efb8da1a97",
+      "kind": "upstream"
+    },
+    {
+      "path": "SOURCE.md",
+      "sha256": "edccc1b095e1f133668d4ac19725ad67a68dbce822d08dc92bd5c7544681a182",
+      "kind": "upstream"
+    },
+    {
+      "path": "version.js",
+      "sha256": "2285be547838788ebf6507ccd79d49734e7330f820b14b3b803bd4011a37d1da",
+      "kind": "upstream"
+    }
+  ]
+}

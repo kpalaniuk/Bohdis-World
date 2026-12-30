@@ -1,0 +1,68 @@
+[
+  {
+    "key": "fourrow",
+    "name": "Four in a Row",
+    "group": "together",
+    "players": "both"
+  },
+  {
+    "key": "minigolf",
+    "name": "Mini-Golf",
+    "group": "together",
+    "players": "both"
+  },
+  {
+    "key": "bowling",
+    "name": "Bowling",
+    "group": "together",
+    "players": "both"
+  },
+  {
+    "key": "carrom",
+    "name": "Carrom",
+    "group": "together",
+    "players": "both"
+  },
+  {
+    "key": "tanks",
+    "name": "Tanks",
+    "group": "together",
+    "players": "both"
+  },
+  {
+    "key": "chess",
+    "name": "Chess",
+    "group": "together",
+    "players": "both"
+  },
+  {
+    "key": "bricktumble",
+    "name": "Brick Tumble",
+    "group": "alone",
+    "players": "1"
+  },
+  {
+    "key": "motorush",
+    "name": "Moto Rush",
+    "group": "alone",
+    "players": "1"
+  },
+  {
+    "key": "blockdrop",
+    "name": "Block Drop",
+    "group": "alone",
+    "players": "1"
+  },
+  {
+    "key": "jigsaw",
+    "name": "Jigsaw",
+    "group": "alone",
+    "players": "1"
+  },
+  {
+    "key": "piano",
+    "name": "Piano",
+    "group": "alone",
+    "players": "1"
+  }
+]

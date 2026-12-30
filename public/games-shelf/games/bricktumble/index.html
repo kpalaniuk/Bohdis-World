@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Brick Tumble</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../lib/chogan.css">
+<style>
+  /* Written for Emerald Kids. A drag anywhere above the controls moves the paddle. */
+  .ch-gamemain { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .bt-area { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  /* Nothing here is painted again while the ball flies: a brick only when it is hit, and what moves is only moved. */
+  .bt-board { position: relative; overflow: hidden; contain: strict; background: var(--c-bg-tint); }
+  .bt-board div { position: absolute; left: 0; top: 0; box-sizing: border-box; }
+  .bt-line { background: var(--c-line); }
+  .bt-moves { will-change: transform; }
+  .bt-ball { border-radius: 50%; background: var(--c-text); }
+  .bt-paddle { background: #B98A5E; }
+  .bt-band { background: var(--c-gold); transform-origin: 0 0; }
+  .bt-drop { background: var(--c-gold); }
+  .bt-drop i { position: absolute; background: var(--c-bg-tint); }
+  .bt-drop[data-type="two"] i { width: 11px; height: 11px; top: calc(50% - 5.5px); border-radius: 50%; }
+  .bt-drop[data-type="two"] i:first-child { left: calc(50% - 12.5px); }
+  .bt-drop[data-type="two"] i:last-child { left: calc(50% + 1.5px); }
+  .bt-drop[data-type="wide"] i:first-child { inset: calc(50% - 8px) calc(50% - 14px); clip-path: polygon(0 50%, 29% 0, 29% 34%, 71% 34%, 71% 0, 100% 50%, 71% 100%, 71% 66%, 29% 66%, 29% 100%); }
+  .bt-board .bt-words { left: 50%; top: 62%; transform: translate(-50%, -50%); padding: 0 20px; line-height: 56px; white-space: nowrap; background: var(--c-surface-2); color: var(--c-text); font: 700 30px/56px var(--f); }
+  .bt-board [hidden] { display: none; }
+  .bt-act { padding: 0 12px; }
+  .ch-seg.bt-pick { display: grid; grid-template-columns: repeat(5, 1fr); }
+</style>
+<link rel="stylesheet" href="../../lib/ek-theme.css">
+</head>
+<body>
+<script>/* Same monotonic clock as src/lib/steady-clock.ts. A finger can stay down for minutes here, so moves count as touches too. */function steadyNow(){return Math.round(performance.timeOrigin+performance.now())}function signalTouch(){var n=steadyNow();if(!window.__ekLastTouch||n-window.__ekLastTouch>=1000){window.__ekLastTouch=n;parent.postMessage({ek:"touch"},location.origin)}}document.addEventListener("pointerdown",signalTouch,{passive:true});document.addEventListener("pointermove",signalTouch,{passive:true});</script>
+<script src="../../version.js"></script>
+<script src="../../lib/chogan.js"></script>
+<script>
+/* ==== ENGINE START ==== */
+function BrickTumbleEngineFactory() {
+  'use strict';
+  // A digit is how many hits the brick takes; a dot is a gap. Our own shapes.
+  var WALLS = [
+    '1........ 11....... 111...... 1111..... 11111.... 111111... 1111111..',           // steps
+    '111111111 1.......1 1.11.11.1 1.11.11.1 1.......1 111111111',                     // window
+    '11.....11 .11...11. ..11.11.. ...111... ..11.11.. .11...11. 11.....11',           // crossing
+    '....2.... ...121... ..11111.. .1111111. .11.1.11. .11...11. .11...11.',           // house
+    '...111... 1.11111.. 111111211 111111111 1.11111.. ...111...',                     // fish
+    '2.2...2.2 212...212 212...212 212111212 212111212 212...212',                     // bridge
+    '11..2..11 1..2.2..1 ..2.1.2.. .2.131.2. ..2.1.2.. 1..2.2..1 11..2..11',           // kite
+    '3.3.3.3.3 222222222 1.1.1.1.1 111111111 11.....11 11.3.3.11',                     // castle
+    '222222222 2.......2 2.11111.2 2.1...1.2 2.1.3...2 2.1.33333',                     // snail
+    '333333333 3.1.1.1.3 3.22222.3 3.2.1.2.3 3.22222.3 3.1.1.1.3 332222233'            // vault
+  ].map(function (w) { return w.split(' '); });
+  var COLS = 9, R = 7, LIVES = 5, TOP_SPEED = 540, LOST_MS = 1200, WIDE_MS = 12000, STALL_MS = 150;
+
+  function dims(shape) { return shape === 'wide' ? { w: 900, h: 450 } : { w: 600, h: 720 }; }
+  function pace(s) { return s.shape === 'wide' ? 0.85 : 1; }
+  function startSpeed(s) { return 330 + (s.wall - 1) * 16; }
+  function random(s) { s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0; return s.rng / 4294967296; }
+  function paddleY(s) { return s.height * 0.86; }
+  function paddleWidth(s) { return (s.wall >= 6 ? 84 : 100) * (s.shape === 'wide' ? 1.22 : 1) * (s.wideLeft > 0 ? 1.5 : 1); }
+
+  function place(s, q) {
+    var bw = s.width * 0.092, gx = s.width * 0.011, bh = s.height * 0.042, gy = s.height * 0.011;
+    q.x = (s.width - COLS * bw - (COLS - 1) * gx) / 2 + q.col * (bw + gx);
+    q.y = s.height * 0.08 + q.row * (bh + gy);
+    q.w = bw; q.h = bh;
+  }
+  function rest(s) { s.balls = [{ x: s.paddle, y: paddleY(s) - R - 1, vx: 0, vy: 0 }]; s.drop = null; }
+  function resting(s) { return s.mode !== 'playing'; }
+
+  function makeWall(s) {
+    s.bricks = [];
+    WALLS[s.wall - 1].forEach(function (line, row) {
+      for (var col = 0; col < COLS; col++) {
+        var hp = Number(line.charAt(col)) || 0;
+        if (!hp) continue;
+        var q = { row: row, col: col, hp: hp, helper: random(s) < 0.12 ? (random(s) < 0.5 ? 'wide' : 'two') : null };
+        place(s, q); s.bricks.push(q);
+      }
+    });
+    if (!s.bricks.some(function (q) { return q.helper; })) s.bricks[Math.floor(random(s) * s.bricks.length)].helper = 'two';
+    s.bricksLeft = s.bricks.length;
+    s.speed = startSpeed(s); s.wideLeft = 0; s.bounces = 0;
+    s.mode = 'intro'; s.wait = LOST_MS;
+    rest(s);
+  }
+  function newGame(o) {
+    var d = dims(o.shape), s = { wall: Math.max(1, Math.min(WALLS.length, Math.floor(o.wall) || 1)), shape: o.shape === 'wide' ? 'wide' : 'tall',
+      width: d.w, height: d.h, paddle: d.w / 2, rng: (o.seed >>> 0) || 1, lives: LIVES, broken: 0, events: [], paused: false };
+    makeWall(s);
+    return s;
+  }
+  function setPaddle(s, x) {
+    var half = Math.min(s.width, paddleWidth(s)) / 2;
+    s.paddle = Math.max(half, Math.min(s.width - half, x));
+    if (resting(s)) s.balls.forEach(function (b) { b.x = s.paddle; });
+  }
+  function launch(s) {
+    if (s.paused || (s.mode !== 'ready' && s.mode !== 'intro')) return;
+    var b = s.balls[0], v = s.speed * pace(s), a = (random(s) < 0.5 ? -1 : 1) * 0.45;
+    b.vx = Math.sin(a) * v; b.vy = -Math.cos(a) * v;
+    s.mode = 'playing';
+  }
+  /* A pause puts the ball back on the paddle, so nobody comes back to a ball already falling. */
+  function park(s) { if (s.mode === 'playing') { rest(s); s.mode = 'ready'; } }
+  function reshape(s, shape) {
+    if (shape === s.shape) return;
+    var d = dims(shape), share = s.paddle / s.width;
+    s.shape = shape; s.width = d.w; s.height = d.h;
+    s.bricks.forEach(function (q) { place(s, q); });
+    if (s.mode === 'playing') s.mode = 'ready';
+    if (s.mode !== 'won' && s.mode !== 'over') rest(s);
+    setPaddle(s, share * d.w);
+  }
+
+  function hit(s, q) {
+    q.hp--;
+    s.events.push({ type: 'brick', brick: q });
+    if (q.hp > 0) return;
+    s.bricksLeft--; s.broken++; s.bounces = 0;
+    if (q.helper && !s.drop) s.drop = { x: q.x + q.w / 2, y: q.y + q.h, type: q.helper };
+    if (s.bricksLeft) return;
+    if (s.wall === WALLS.length) { s.mode = 'won'; s.events.push({ type: 'won' }); return; }
+    if (s.wall % 3 === 0 && s.lives < LIVES) { s.lives++; s.events.push({ type: 'extra' }); }
+    s.wall++;
+    makeWall(s);
+    s.events.push({ type: 'wall' });
+  }
+  function bounceOnPaddle(s, b) {
+    var half = paddleWidth(s) / 2, a = Math.max(-1, Math.min(1, (b.x - s.paddle) / half)) * 1.18;   // 1.18 is about 22 degrees above flat
+    if (Math.abs(a) < 0.3) a = a < 0 ? -0.3 : 0.3;                                                   // never straight up and down
+    b.y = paddleY(s) - R;
+    s.bounces++;
+    s.speed = Math.min(TOP_SPEED, s.speed + 3);
+    if (s.bounces >= 8) {                                                                            // a last brick never becomes a chore
+      var best = null, far = Infinity;
+      s.bricks.forEach(function (q) { var d = Math.abs(q.x + q.w / 2 - b.x); if (q.hp > 0 && d < far) { far = d; best = q; } });
+      if (best) a = Math.max(-1.18, Math.min(1.18, Math.atan2(best.x + best.w / 2 - b.x, b.y - best.y - best.h / 2)));
+      s.bounces = 0;
+      s.events.push({ type: 'aim' });
+    }
+    var v = s.speed * pace(s);
+    b.vx = Math.sin(a) * v; b.vy = -Math.cos(a) * v;
+  }
+  function catchHelper(s) {
+    var type = s.drop.type;
+    s.drop = null;
+    if (type === 'two' && s.balls.length === 1) {
+      var b = s.balls[0], side = b.vx > 0 ? -1 : 1, v = s.speed * pace(s);
+      s.balls.push({ x: s.paddle, y: paddleY(s) - R - 1, vx: side * Math.sin(0.5) * v, vy: -Math.cos(0.5) * v });
+    } else { type = 'wide'; s.wideLeft = WIDE_MS; setPaddle(s, s.paddle); }
+    s.events.push({ type: 'helper', helper: type });
+  }
+  function tick(s, dt) {
+    var py = paddleY(s), t = dt / 1000, half = paddleWidth(s) / 2;
+    if (s.drop) {
+      s.drop.y += s.height * 0.2 * t;
+      if (s.drop.y >= py - 17 && s.drop.y <= py + 20 && Math.abs(s.drop.x - s.paddle) <= half + 14) catchHelper(s);
+      else if (s.drop.y > s.height + 17) s.drop = null;
+    }
+    for (var i = s.balls.length - 1; i >= 0; i--) {
+      var b = s.balls[i], oldX = b.x, oldY = b.y;
+      b.x += b.vx * t; b.y += b.vy * t;
+      if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx); }
+      if (b.x > s.width - R) { b.x = s.width - R; b.vx = -Math.abs(b.vx); }
+      if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy); }
+      if (b.vy > 0 && oldY + R <= py + 6 && b.y + R >= py && Math.abs(b.x - s.paddle) <= paddleWidth(s) / 2 + R) { bounceOnPaddle(s, b); s.events.push({ type: 'paddle' }); }
+      if (b.y - R > s.height) { s.balls.splice(i, 1); continue; }
+      for (var j = 0; j < s.bricks.length; j++) {
+        var q = s.bricks[j];
+        if (q.hp <= 0) continue;
+        var dx = b.x - Math.max(q.x, Math.min(b.x, q.x + q.w)), dy = b.y - Math.max(q.y, Math.min(b.y, q.y + q.h));
+        if (dx * dx + dy * dy > R * R) continue;
+        if (Math.abs(dx) > Math.abs(dy)) b.vx = (dx > 0 ? 1 : -1) * Math.abs(b.vx);
+        else b.vy = (dy > 0 ? 1 : dy < 0 ? -1 : b.vy > 0 ? -1 : 1) * Math.abs(b.vy);
+        b.x = oldX; b.y = oldY;
+        hit(s, q);
+        break;
+      }
+      if (s.mode !== 'playing') return;                                                              // the wall is down: a new one stands, or the game is won
+    }
+    if (s.balls.length) return;
+    s.lives--;
+    s.speed = startSpeed(s); s.wideLeft = 0;
+    if (s.lives > 0) { s.mode = 'lost'; s.wait = LOST_MS; rest(s); } else s.mode = 'over';
+    s.events.push({ type: s.lives > 0 ? 'lost' : 'over' });
+  }
+  /* Movement follows the time that passed, so a late frame never slows the ball. Only a real stall is cut short, at 150 ms.
+     The time goes in slices of 4 ms: the ball moves about two units in each, far less than a brick. */
+  function step(s, ms) {
+    s.events = [];
+    if (s.paused || s.mode === 'won' || s.mode === 'over') return s.events;
+    ms = Math.max(0, Math.min(STALL_MS, ms));
+    if (s.mode === 'intro' || s.mode === 'lost') { s.wait -= ms; if (s.wait <= 0) s.mode = 'ready'; return s.events; }
+    if (s.mode !== 'playing') return s.events;
+    s.wideLeft = Math.max(0, s.wideLeft - ms);
+    for (var n = Math.ceil(ms / 4), k = 0; k < n && s.mode === 'playing'; k++) tick(s, ms / n);
+    return s.events;
+  }
+  return { WALLS: WALLS, R: R, WIDE_MS: WIDE_MS, STALL_MS: STALL_MS, newGame: newGame, setPaddle: setPaddle, launch: launch, step: step, reshape: reshape, park: park, paddleWidth: paddleWidth, paddleY: paddleY };
+}
+/* ==== ENGINE END ==== */
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = window.Chogan, el = C.el, E = BrickTumbleEngineFactory();
+  var ctx = C.game({ id: 'bricktumble', name: { en: 'Brick Tumble' } });
+  var ROWS = ['#D4552F', 'var(--c-gold)', 'var(--c-accent)', '#5B7FD6', '#B98A5E'];
+  var calm = C.ui.reduceMotion();
+
+  /* ------------------------------------------------------------- the page */
+
+  var area = el('div', { class: 'bt-area' }), board = el('div', { class: 'bt-board', role: 'img', 'aria-label': 'Brick Tumble' });
+  function part(name) { var n = el('div', { class: name }); board.appendChild(n); return n; }
+  var lines = [part('bt-line'), part('bt-line'), part('bt-line')], brickBox = part('bt-bricks');
+  var drop = part('bt-drop bt-moves'), paddle = part('bt-paddle bt-moves'), band = part('bt-band bt-moves');
+  var balls = [part('bt-ball bt-moves'), part('bt-ball bt-moves')], sign = part('bt-words');
+  drop.appendChild(el('i')); drop.appendChild(el('i'));
+  area.appendChild(board); ctx.main.appendChild(area);
+  ctx.stat('wall', 'Wall'); ctx.stat('lives', 'Lives'); ctx.stat('left', 'Bricks left');
+  function control(label, fn) { var b = el('button', { type: 'button', class: 'bt-act', text: label, onclick: fn }); ctx.bar.appendChild(b); return b; }
+  var pauseButton = control('Pause', function () { byChild = !byChild; settle(); });
+  control('Settings', settings);
+  control('Help', help);
+  ctx.mount();
+
+  /* --------------------------------------------------------------- state */
+
+  var s, k = 1, edge = null, stale = true, shown = {}, notice = '', noticeLeft = 0;   // k: screen dots for one unit; edge: where the field starts
+  var finger = null, held = 0;                    // the one finger that steers, and how long it has stayed down on a ball that is ready
+  var tapped = false;                             // a touch while a lost ball is shown: the next one goes as soon as it can
+  var byChild = false, box = null;                // paused with the button; a box is open
+  function shape() { return area.clientWidth > area.clientHeight * 1.05 ? 'wide' : 'tall'; }
+  function start(wall) {
+    s = E.newGame({ wall: wall, shape: shape(), seed: Math.floor(performance.now() * 1000) });
+    stale = true; notice = ''; noticeLeft = 0; byChild = tapped = false; settle();
+  }
+  /* The one place that says whether the game stands still. */
+  function settle() {
+    s.paused = byChild || !!box || document.hidden;
+    if (s.paused) { E.park(s); held = 0; tapped = false; }
+    pauseButton.textContent = byChild ? 'Resume' : 'Pause';
+  }
+
+  /* --------------------------------------------------------------- boxes */
+
+  function open(o) {
+    box = o; finger = null; settle();
+    C.ui.modal({ title: o.title, body: o.body, actions: o.actions, onClose: function (via) { box = null; settle(); if (via === 'close' && o.onCross) o.onCross(); } });
+  }
+  function help() {
+    open({ title: 'How to play', body: ['Touch to start the ball. Then slide your finger to move the paddle.', 'A frame on a brick means one more hit, a frame and a bar mean two more.',
+      'Catch what falls: a wider paddle or a second ball.'], actions: [{ label: 'Done', kind: 'primary' }] });
+  }
+  function settings() {
+    var pick = s.wall, all = E.WALLS.map(function (w, i) { return { value: i + 1, label: String(i + 1) }; });
+    var row = C.ui.segmented(all, pick, function (v) { pick = v; });
+    row.classList.add('bt-pick');
+    open({ title: 'Start at wall', body: row, actions: [{ label: 'Cancel' }, { label: 'Start', kind: 'primary', onClick: function () { start(pick); } }] });
+  }
+  function end(won) {
+    var from = won ? 1 : s.wall, again = function () { start(from); };
+    var actions = [{ label: 'Again', kind: 'primary', onClick: again }];
+    if (from > 1) actions.push({ label: 'From wall 1', onClick: function () { start(1); } });
+    open({ title: won ? 'All ten walls down!' : 'No balls left', body: [won ? 'Bricks broken: ' + s.broken : 'You reached wall ' + s.wall + '.', won ? '' : 'Bricks broken: ' + s.broken], actions: actions, onCross: again });
+  }
+
+  /* -------------------------------------------------------------- finger */
+
+  function steer(e) { if (edge === null) edge = board.getBoundingClientRect().left; E.setPaddle(s, (e.clientX - edge) / k); }
+  /* The first touch starts the ball, a tap or a slide alike. */
+  ctx.main.addEventListener('pointerdown', function (e) {
+    if (finger !== null || box) return;
+    finger = e.pointerId; held = 0;
+    try { ctx.main.setPointerCapture(e.pointerId); } catch (er) { /* older WebView */ }
+    if (!s.paused) { steer(e); if (s.mode === 'lost') tapped = true; else E.launch(s); }
+    e.preventDefault();
+  });
+  ctx.main.addEventListener('pointermove', function (e) { if (e.pointerId === finger && !s.paused) steer(e); });
+  function lift(e) { if (e.pointerId === finger) { finger = null; held = 0; } }
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) { window.addEventListener(type, lift); });
+  C.onPause(function () { finger = null; settle(); });
+  C.onResume(function () { last = performance.now(); settle(); });
+
+  /* ------------------------------------------------------------- drawing */
+
+  function put(n, x, y, more) { n.style.transform = 'translate3d(' + (x * k).toFixed(2) + 'px,' + (y * k).toFixed(2) + 'px,0)' + (more || ''); }
+  function size(n, w, h) { n.style.width = w * k + 'px'; n.style.height = h * k + 'px'; }
+  function at(n, x, y, w, h) { n.style.left = x * k + 'px'; n.style.top = y * k + 'px'; size(n, w, h); }
+  /* Runs when the frame changes its size, and at no other time: it is the only place that measures the page. */
+  function fit() {
+    var want = shape();
+    if (want !== s.shape) { E.reshape(s, want); held = 0; }
+    k = Math.max(1, Math.floor(s.width * Math.min(area.clientWidth / s.width, area.clientHeight / s.height))) / s.width;
+    size(board, s.width, s.height); edge = null;
+    at(lines[0], 0, 0, s.width, 3); at(lines[1], 0, 0, 3, s.height); at(lines[2], s.width - 3, 0, 3, s.height);
+    size(drop, 34, 34); size(balls[0], E.R * 2, E.R * 2); size(balls[1], E.R * 2, E.R * 2);
+    stale = true;
+  }
+  /* A frame on a brick means one more hit, a frame and a bar two more. */
+  function dress(q) {
+    var n = q.node, m = Math.max(3, q.h * 0.14) * k;
+    n.hidden = q.hp <= 0;
+    n.style.outline = q.hp > 1 ? m + 'px solid var(--c-bg-tint)' : 'none'; n.style.outlineOffset = -1.8 * m + 'px';
+    n.style.backgroundImage = q.hp > 2 ? 'linear-gradient(var(--c-bg-tint),var(--c-bg-tint))' : 'none';
+    n.style.backgroundSize = 'calc(100% - ' + 2 * m + 'px) ' + 1.4 * m + 'px';
+  }
+  function layBricks() {
+    brickBox.textContent = '';
+    s.bricks.forEach(function (q) {
+      q.node = el('div'); at(q.node, q.x, q.y, q.w, q.h);
+      q.node.style.background = ROWS[q.row % ROWS.length] + ' no-repeat center';
+      dress(q); brickBox.appendChild(q.node);
+    });
+    shown.paddle = null; stale = false;
+  }
+  /* A broken brick tumbles. The display does it alone, with no work for each frame. */
+  function tumble(q) {
+    if (calm || !q.node.animate) return;
+    q.node.hidden = false;
+    var turn = (q.col % 2 ? 1 : -1) * 25;
+    q.node.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(' + 46 * k + 'px) rotate(' + turn + 'deg) scale(.6)', opacity: 0 }], { duration: 360, easing: 'ease-in' }).onfinish = function () { q.node.hidden = true; };
+  }
+  function words() {
+    if (byChild) return 'Paused';
+    if (s.mode === 'intro') return 'Wall ' + s.wall;
+    if (s.mode === 'lost') return 'Ball lost · ' + s.lives + (s.lives === 1 ? ' life left' : ' lives left');
+    if (s.mode === 'ready' && finger === null) return 'Touch to start';
+    return noticeLeft > 0 ? notice : '';
+  }
+  function tell(key, value) { if (shown[key] !== value) { shown[key] = value; ctx.setStat(key, value); } }
+  function show(n, yes) { if (n.hidden === yes) n.hidden = !yes; }
+  function render() {
+    if (stale) layBricks();
+    var w = E.paddleWidth(s), y = E.paddleY(s), line = words();
+    if (shown.paddle !== w) { shown.paddle = w; size(paddle, w, 16); size(band, w, 7); }
+    put(paddle, s.paddle - w / 2, y);
+    show(band, s.wideLeft > 0); if (s.wideLeft > 0) put(band, s.paddle - w / 2, y, ' scaleX(' + (s.wideLeft / E.WIDE_MS).toFixed(4) + ')');
+    show(drop, !!s.drop);
+    if (s.drop) { if (drop.dataset.type !== s.drop.type) drop.dataset.type = s.drop.type; put(drop, s.drop.x - 17, s.drop.y - 17); }
+    balls.forEach(function (n, i) { var b = s.balls[i]; show(n, !!b); if (b) put(n, b.x - E.R, b.y - E.R); });
+    if (shown.line !== line) { shown.line = line; sign.textContent = line; }
+    show(sign, !!line);
+    tell('wall', s.wall); tell('lives', s.lives); tell('left', s.bricksLeft);
+  }
+
+  /* ---------------------------------------------------------------- loop */
+
+  function say(text) { notice = text; noticeLeft = 1400; }
+  function react(e) {
+    if (e.type === 'brick' && e.brick.node) { dress(e.brick); if (e.brick.hp === 0) tumble(e.brick); }
+    if (e.type === 'wall') stale = true;
+    if (e.type === 'helper') say(e.helper === 'wide' ? 'Wide' : 'Two balls');
+    if (e.type === 'extra') say('One more life');
+    if (e.type === 'won' || e.type === 'over') end(e.type === 'won');
+  }
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.max(0, now - last); last = now;
+    if (s.mode === 'ready' && !s.paused && finger !== null) held += dt; else held = 0;
+    if (s.mode === 'ready' && !s.paused && (tapped || held >= 700)) { tapped = false; held = 0; E.launch(s); }   // a finger that stayed down through a lost ball
+    E.step(s, dt).forEach(react);
+    noticeLeft = Math.max(0, noticeLeft - dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  start(1); fit();
+  new ResizeObserver(fit).observe(area);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { PixelCard } from '@/components/ui/PixelCard';
 import { PixelButton } from '@/components/ui/PixelButton';
 import { useGameStore, GameTheme, PowerUp } from '@/stores/gameStore';
@@ -9,7 +10,7 @@ import { useSkyClimberStore } from '@/stores/skyClimberStore';
 import { useUnlockStore } from '@/stores/unlockStore';
 import { useCoinStore } from '@/stores/coinStore';
 import { useElastoStore } from '@/stores/elastoStore';
-import { Zap, Shield, Timer, Palette, Trophy, Coins, Star, HelpCircle, Mountain, Waves, ArrowLeft, Square, Rocket, Bike } from 'lucide-react';
+import { Zap, Shield, Timer, Palette, Trophy, Coins, Star, HelpCircle, Mountain, Waves, ArrowLeft, Square, Rocket, Bike, Users } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { GameInstructions } from '@/components/game/GameInstructions';
 
@@ -327,6 +328,23 @@ export default function GamePage() {
                 </div>
               </PixelCard>
             </button>
+
+            <Link href="/games" className="group">
+              <PixelCard
+                variant="solid"
+                padding="lg"
+                className="h-full transition-all hover:scale-105 hover:border-foamy-green cursor-pointer"
+              >
+                <div className="text-center">
+                  <div className="w-24 h-24 mx-auto mb-4 bg-ocean-blue flex items-center justify-center border-4 border-pixel-black">
+                    <Users className="w-12 h-12 text-white" />
+                  </div>
+                  <h2 className="font-pixel text-foamy-green text-lg mb-2">PLAY TOGETHER</h2>
+                  <p className="font-lcd text-gray-400 text-sm mb-4">Board and table games for two players on one screen.</p>
+                  <div className="mt-4 font-pixel text-foamy-green text-sm opacity-0 group-hover:opacity-100 transition-opacity">▶ PLAY</div>
+                </div>
+              </PixelCard>
+            </Link>
           </div>
 
           {/* Shop Button */}

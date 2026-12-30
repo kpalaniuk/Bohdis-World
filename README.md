@@ -34,3 +34,12 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Games shelf (`/games`)
+
+Small touch games for one or two players on one screen. Each is one self-contained page under `public/games-shelf/`, shown in a closed frame (`sandbox="allow-scripts"` plus a strict Content-Security-Policy from `next.config.ts`): it keeps no scores, sends nothing anywhere and needs no account.
+
+- Bring the games up to date, or bring in a new one, with one command: `npm run games:sync` (optionally `-- path/to/source-repo --ref master`). It copies the game files byte for byte, republishes this site's look for them from `scripts/games-shelf/site-theme.css`, and rewrites `src/lib/gamesShelf/list.json` and `scripts/games-shelf/manifest.json`. A test fails if a copied file is edited by hand.
+- Do not edit anything under `public/games-shelf/` directly.
+
+Credits: these games are adapted from [Chogan](https://github.com/choganhq/chogan), © 2026 Chogan (choganhq), used under the [MIT License](public/games-shelf/LICENSE). Chess puzzles come from the Lichess puzzle database (CC0). Brick Tumble was written for this collection. [What was changed](public/games-shelf/SOURCE.md).

@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#FBF6EF">
+<title>Tanks</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../lib/chogan.css">
+<script src="../../lib/early.js"></script>
+<style>
+  /* stacked on a tall screen the slot may be as tall as 640 x 900 and the field gets
+     more sky above it, not empty bands around a square field (#714); beside the
+     side column it keeps the field's own 640 x 440 */
+  .tk-wrap > .ch-fit { --fit-ar: calc(640 / 900); }
+  @container game (min-aspect-ratio: 5 / 4) { .tk-wrap > .ch-fit { --fit-ar: calc(640 / 440); } }
+  .ch-nocq .ch-gamemain.ch-wide .tk-wrap > .ch-fit { --fit-ar: calc(640 / 440); }
+  .ch-fit > .tk-box { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+  /* a battlefield is a physical thing: the left tank stays on the left in Persian too */
+  .tk-canvas { display: block; touch-action: none; border-radius: var(--r-lg); direction: ltr; }
+  .tk-top { display: flex; justify-content: center; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+  .tk-players { container-type: inline-size; display: flex; justify-content: space-between; gap: var(--s-2); width: 100%; max-width: 640px; direction: ltr; }
+  .tk-player { flex: 1; display: flex; align-items: center; gap: var(--s-2); padding: 6px 10px; border-radius: var(--r-md); background: var(--c-surface-2); font-weight: 700; min-width: 0; }
+  .tk-player:last-child { flex-direction: row-reverse; }
+  .tk-player--on { box-shadow: inset 0 0 0 2px var(--game); }
+  .tk-player__dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  /* a black tank on the black page of the dark theme needs its own ring */
+  html[data-colors="eink"] .tk-player__dot { box-shadow: 0 0 0 1.5px var(--c-text); }
+  .tk-player__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: start; font-size: var(--fs-sm); }
+  .tk-player:last-child .tk-player__name { text-align: end; }
+  .tk-player__score { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tk-player__shots { font-size: var(--fs-xs); color: var(--c-text-dim); font-variant-numeric: tabular-nums; }
+  /* in the side column of a turned phone the cards are narrow: the shot count moves under
+     the name, where the name had been squeezed to one letter */
+  @container (max-width: 340px) {
+    .tk-player { flex-wrap: wrap; row-gap: 0; }
+    .tk-player__shots { order: 9; flex-basis: 100%; text-align: start; }
+    .tk-player:last-child .tk-player__shots { text-align: end; }
+  }
+  /* two lines kept: "your turn — drag…" wraps on a phone, "the bot thinks" does not, and
+     the board under it grew and shrank every turn */
+  .tk-status { line-height: 1.35; min-height: 2.7em; font-weight: 700; color: var(--c-text-dim); text-align: center; font-size: var(--fs-sm); }
+  .tk-arms { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .tk-steps { display: flex; gap: 6px; }
+  .tk-arm { font: inherit; font-size: var(--fs-xs); font-weight: 700; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 2px solid transparent;
+    background: var(--c-surface-2); color: var(--c-text); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .tk-arm--on { border-color: var(--game); }
+  .tk-arm[disabled] { opacity: .4; cursor: default; }
+  .tk-arm b { font-variant-numeric: tabular-nums; color: var(--c-text-dim); }
+  .tk-pad { display: flex; justify-content: center; align-items: center; gap: var(--s-3); flex-wrap: wrap; direction: ltr; }
+  .tk-dial { display: flex; align-items: center; gap: 4px; }
+  .tk-dial__val { min-width: 4.2ch; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tk-dial__lbl { font-size: var(--fs-xs); color: var(--c-text-dim); }
+  .tk-gear .ch-icon { pointer-events: none; }
+  /* the two-phone link state can be a long sentence (the permission path): let it wrap */
+  .tk-top .tk-link { white-space: normal; text-align: center; max-width: 100%; line-height: 1.4; padding: 4px 12px; border-radius: var(--r-md); }
+  html[data-colors="eink"] .tk-box canvas, html[data-colors="eink"] .tk-canvas { box-shadow: 0 0 0 2px #000; }
+</style>
+<link rel="stylesheet" href="../../lib/ek-theme.css">
+</head>
+<body>
+<script>/* Same monotonic clock as src/lib/steady-clock.ts. */function steadyNow(){return Math.round(performance.timeOrigin+performance.now())}document.addEventListener("pointerdown",function(){var n=steadyNow();if(!window.__ekLastTouch||n-window.__ekLastTouch>=1000){window.__ekLastTouch=n;parent.postMessage({ek:"touch"},location.origin)}},{passive:true});</script>
+<script src="../../version.js"></script>
+<script src="../../lib/chogan.js"></script>
+<script>
+/* ==== ENGINE START ==== */
+function TanksEngineFactory() {
+  'use strict';
+
+  // The field is 640 × 440 units, y down; the ground is a height for every unit of x,
+  // measured up from the bottom. Throws fly in fixed steps, as in Gorillas, so a shot
+  // lands in the same place on every device and the bot thinks with the same code.
+  var W = 640, H = 440, GRAV = 300, DT = 1 / 60, SPEED = 4.4, MAX_STEPS = 700;
+  var TW = 26, TH = 12, WIND = 30, SHOTS = 10, MOVES = 4, STEP = 24, FLOWERS = 1, LAST = 2;
+  // the arsenal: blast radius, most damage at the centre, how many each player has
+  // (shells: whatever shots are left)
+  var ARMS = {
+    shell:  { r: 26, dmg: 35, n: Infinity },
+    heavy:  { r: 44, dmg: 50, n: 2 },
+    triple: { r: 18, dmg: 22, n: 2 },
+    roller: { r: 28, dmg: 38, n: 2 },
+    dirt:   { r: 34, dmg: 0, n: 1 },
+    laser:  { r: 0, dmg: 15, n: 2 },
+    flower: { r: 36, dmg: 30, n: FLOWERS }
+  };
+  var ORDER = ['shell', 'heavy', 'triple', 'roller', 'dirt', 'laser', 'flower'];
+
+  // Rolling hills: a few slow waves on a base, kept low at the two ends where the tanks
+  // start so neither begins in a pit or on a cliff
+  function terrain(rnd) {
+    var h = [], waves = [];
+    for (var k = 0; k < 4; k++) waves.push({ a: 18 + rnd() * 42 / (k + 1), f: (k + 1) * (0.6 + rnd() * 0.9) * Math.PI * 2 / W, p: rnd() * Math.PI * 2 });
+    var base = 120 + rnd() * 60, hill = rnd() * 90;
+    for (var x = 0; x <= W; x++) {
+      var y = base + hill * Math.sin(Math.PI * x / W);
+      waves.forEach(function (w) { y += w.a * Math.sin(w.f * x + w.p); });
+      h.push(Math.max(40, Math.min(H - 120, Math.round(y))));
+    }
+    return h;
+  }
+  function groundY(h, x) { var i = Math.max(0, Math.min(W, Math.round(x))); return H - h[i]; }
+  // a tank sits on the ground under its middle
+  // What a turn opens on: this player's own last ordinary weapon while it lasts, else the
+  // shell. Laser and Flower always take a fresh tap, so none goes off by accident.
+  function opens(M, who) {
+    var a = M.last[who].arm;
+    return ORDER.indexOf(a) >= 0 && a !== 'laser' && a !== 'flower' && left(M, who, a) > 0 ? a : 'shell';
+  }
+  function tankY(M, i) { return groundY(M.h, M.tanks[i].x); }
+
+  function match(rnd) {
+    var M = { h: terrain(rnd), tanks: [{ x: 70 + Math.round(rnd() * 70) }, { x: W - 70 - Math.round(rnd() * 70) }], score: [0, 0], shots: [SHOTS, SHOTS],
+      moves: [MOVES, MOVES], ammo: [{}, {}], tunnels: [], turn: 0, wind: 0, n: 0, last: [{ angle: 45, power: 55 }, { angle: 45, power: 55 }] };
+    for (var s = 0; s < 2; s++) ORDER.forEach(function (a) { M.ammo[s][a] = ARMS[a].n === Infinity ? -1 : ARMS[a].n; });
+    M.wind = Math.round((rnd() * 2 - 1) * WIND);
+    return M;
+  }
+  function left(M, who, arm) { return arm === 'flower' && M.shots[who] > LAST ? 0 : arm === 'shell' ? M.shots[who] : Math.min(M.shots[who], M.ammo[who][arm]); }
+
+  function tankAt(M, x, y) {
+    for (var i = 0; i < 2; i++) {
+      var t = M.tanks[i], ty = tankY(M, i);
+      if (Math.abs(x - t.x) <= TW / 2 && y <= ty + 2 && y >= ty - TH - 4) return i;
+    }
+    return -1;
+  }
+
+  // A tunnel is a beam-width strip. Craters and mounds close the stretch they touch, kept
+  // as shares of the way along the beam (0 to 1), so it is right for a steep beam too.
+  function tunnelAt(t, x, y) {
+    var dx = t.x2 - t.x1, dy = t.y2 - t.y1, u = ((x - t.x1) * dx + (y - t.y1) * dy) / (dx * dx + dy * dy);
+    if (u < 0 || u > 1 || t.closed.some(function (c) { return u >= c[0] && u <= c[1]; })) return false;
+    return Math.hypot(x - t.x1 - u * dx, y - t.y1 - u * dy) <= t.w / 2;
+  }
+  function isDirt(h, tunnels, x, y) {
+    return x >= 0 && x <= W && y >= H - h[Math.round(x)] && !tunnels.some(function (t) { return tunnelAt(t, x, y); });
+  }
+  function seal(tunnels, cx, cy, r) {
+    tunnels.forEach(function (t) {
+      var dx = t.x2 - t.x1, dy = t.y2 - t.y1, len = Math.hypot(dx, dy) || 1, R = r + t.w / 2;
+      var mid = ((cx - t.x1) * dx + (cy - t.y1) * dy) / (len * len), off = Math.hypot(t.x1 + mid * dx - cx, t.y1 + mid * dy - cy);
+      if (off >= R) return;
+      var half = Math.sqrt(R * R - off * off) / len, a = Math.max(0, mid - half), b = Math.min(1, mid + half);
+      if (a < b) t.closed.push([a, b]);
+    });
+  }
+  function beam(M, h, p, who, angle) {
+    var a = angle * Math.PI / 180, dir = who === 0 ? 1 : -1, dx = Math.cos(a) * dir, dy = -Math.sin(a), x = p.x, y = p.y, path = [[x, y]];
+    for (var n = 0; n < W + H; n++) {
+      x += dx; y += dy; path.push([x, y]);
+      if (x < 0 || x > W || y < 0 || y > H) break;
+      if (tankAt(M, x, y) === 1 - who) return { path: path, end: { kind: 'tank', who: 1 - who, x: x, y: y } };
+    }
+    return { path: path, end: { kind: 'out', x: x, y: y } };
+  }
+
+  // One projectile from (x, y) with velocity (vx, vy), over terrain h. Ends on the ground,
+  // on a tank, or off the side or bottom; above the sky it comes back down.
+  function fly(M, h, x, y, vx, vy, who) {
+    var path = [[x, y]];
+    for (var n = 0; n < MAX_STEPS; n++) {
+      vx += M.wind * DT; vy += GRAV * DT;
+      x += vx * DT; y += vy * DT;
+      path.push([x, y]);
+      if (x < -40 || x > W + 40 || y > H) return { path: path, end: { kind: 'out', x: x, y: y } };
+      if (y < 0) continue;
+      var ti = tankAt(M, x, y);
+      if (ti >= 0 && (ti !== who || n > 10)) return { path: path, end: { kind: 'tank', who: ti, x: x, y: y } };
+      if (isDirt(h, M.tunnels, x, y)) return { path: path, end: { kind: 'ground', x: x, y: y } };
+    }
+    return { path: path, end: { kind: 'out', x: x, y: y } };
+  }
+  // A roller runs downhill from where it lands until the ground levels out, it meets a
+  // tank, or it has run 220 units; then it goes off
+  function roll(M, h, x, y, dir) {
+    var path = [], d = dir || 1;
+    var down = function (xx) { var i = Math.round(xx); return h[Math.max(0, Math.min(W, i - 1))] - h[Math.max(0, Math.min(W, i + 1))]; };
+    // it starts the way the slope falls, or the way it was flying on flat ground
+    var sl = down(x); if (Math.abs(sl) > 0.5) d = sl > 0 ? 1 : -1;
+    for (var n = 0; n < 220; n++) {
+      var nx = x + d;
+      if (nx < 1 || nx > W - 1) break;
+      if (h[Math.round(nx)] > h[Math.round(x)] + 1) break;
+      x = nx; y = H - h[Math.round(x)];
+      path.push([x, y]);
+      if (tankAt(M, x, y - 3) >= 0) break;
+    }
+    return { path: path, x: x, y: y };
+  }
+
+  function hand(M, who) { var t = M.tanks[who], dir = who === 0 ? 1 : -1; return { x: t.x + dir * 6, y: tankY(M, who) - TH - 4 }; }
+
+  // Everything a shot does, worked out on a copy of the ground: the paths to draw and the
+  // blasts in order. Nothing in M changes.
+  function simulate(M, who, arm, angle, power) {
+    var h = M.h.slice(), tunnels = M.tunnels.map(function (t) { return { x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2, w: t.w, closed: t.closed.map(function (c) { return c.slice(); }) }; });
+    var dir = who === 0 ? 1 : -1, p = hand(M, who), v = power * SPEED, out = { paths: [], blasts: [], tunnels: tunnels };
+    if (arm === 'laser') {
+      var ray = beam(M, h, p, who, angle), e = ray.end;
+      out.paths.push(ray.path);
+      tunnels.push({ x1: p.x, y1: p.y, x2: e.x, y2: e.y, w: 10, closed: [] });
+      if (e.kind === 'tank') out.blasts.push({ x: e.x, y: e.y, r: 0, arm: arm, dmg: who === 0 ? [0, 15] : [15, 0] });
+      out.h = h; return out;
+    }
+    function blast(x, y, r, most, kind) {
+      var b = { x: x, y: y, r: r, arm: kind, dmg: [0, 0] };
+      if (kind === 'dirt') build(h, x, y, r);
+      else { b.dmg = hurt(arm === 'flower' ? { h: h, tanks: M.tanks } : M, x, y, r, most); dig(h, x, y, r); }
+      seal(tunnels, x, y, r);
+      if (arm === 'flower') b.h = h.slice();
+      out.blasts.push(b);
+    }
+    var angles = arm === 'triple' ? [angle - 5, angle, angle + 5] : [angle];
+    angles.forEach(function (ag) {
+      var a = ag * Math.PI / 180, f = fly(M, h, p.x, p.y, Math.cos(a) * v * dir, -Math.sin(a) * v, who);
+      out.paths.push(f.path);
+      var e = f.end;
+      if (e.kind === 'out') return;
+      if (arm === 'roller' && e.kind === 'ground') {
+        var rl = roll(M, h, e.x, e.y, Math.cos(a) * dir >= 0 ? 1 : -1);
+        out.paths[out.paths.length - 1] = f.path.concat(rl.path);
+        e = { kind: 'ground', x: rl.x, y: rl.y };
+      }
+      blast(e.x, e.y, ARMS[arm].r, ARMS[arm].dmg, arm);
+      if (arm === 'flower') [-26, -10, 10, 26].forEach(function (offset) {
+        var px = Math.max(0, Math.min(W, e.x + offset));
+        blast(px, groundY(h, px), 28, 15, 'petal');
+      });
+    });
+    out.h = h;
+    return out;
+  }
+  // a crater: each column loses the part of it inside the circle, and what was above falls in
+  function dig(h, cx, cy, r) {
+    for (var x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W, Math.ceil(cx + r)); x++) {
+      var dy = Math.sqrt(Math.max(0, r * r - (x - cx) * (x - cx))), top = H - h[x];
+      var cut = Math.max(0, Math.min(H, cy + dy) - Math.max(top, cy - dy));
+      h[x] = Math.max(0, h[x] - Math.round(cut));
+    }
+  }
+  // dirt: a round mound on the ground where it lands
+  function build(h, cx, cy, r) {
+    for (var x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W, Math.ceil(cx + r)); x++) h[x] = Math.min(H - 60, h[x] + Math.round(Math.sqrt(Math.max(0, r * r - (x - cx) * (x - cx)))));
+  }
+  // damage falls off from the centre of the blast to its edge (plus half a tank)
+  function hurt(M, x, y, r, most) {
+    var d = [0, 0];
+    for (var i = 0; i < 2; i++) {
+      var t = M.tanks[i], dist = Math.hypot(x - t.x, y - (tankY(M, i) - TH / 2)), reach = r + TW / 2;
+      if (dist < reach) d[i] = Math.round(most * (1 - dist / reach));
+    }
+    return d;
+  }
+
+  // Applies a simulated shot: the ground, the points (damage to the other tank scores for
+  // the shooter; damage to yourself scores for the other), the arsenal, and the turn.
+  function fire(M, who, arm, angle, power, sim, rnd) {
+    if (M.shots[who] <= 0 || left(M, who, arm) <= 0) return null;
+    sim = sim || simulate(M, who, arm, angle, power);
+    M.h = sim.h; M.tunnels = sim.tunnels;
+    var got = [0, 0];
+    sim.blasts.forEach(function (b) { got[1 - who] += b.dmg[1 - who]; M.score[who] += b.dmg[1 - who]; M.score[1 - who] += b.dmg[who]; });
+    M.shots[who]--;
+    if (arm !== 'shell') M.ammo[who][arm]--;
+    M.last[who] = { angle: angle, power: power, arm: arm === 'laser' || arm === 'flower' ? opens(M, who) : arm };
+    M.n++;
+    M.turn = 1 - who;
+    M.wind = Math.round((rnd() * 2 - 1) * WIND);
+    return { sim: sim, dealt: got[1 - who] };
+  }
+  function over(M) { return M.shots[0] <= 0 && M.shots[1] <= 0; }
+  function winner(M) { return M.score[0] === M.score[1] ? -1 : (M.score[0] > M.score[1] ? 0 : 1); }
+
+  // A step left or right, if the player has moves left; it can't pass the other tank or
+  // climb a wall steeper than the tank itself is tall
+  function move(M, who, d) {
+    if (M.moves[who] <= 0) return false;
+    var t = M.tanks[who], nx = Math.max(20, Math.min(W - 20, t.x + d * STEP));
+    var other = M.tanks[1 - who].x;
+    if (Math.abs(nx - other) < TW + 6 || (t.x - other) * (nx - other) < 0) return false;
+    if (H - groundY(M.h, nx) - (H - groundY(M.h, t.x)) > 40) return false;
+    if (nx === t.x) return false;
+    t.x = nx;
+    M.moves[who]--;
+    return true;
+  }
+
+  /* The bot: a coarse then fine sweep of angle and power with the very shot it means to
+     fire, scored by the damage it would do (and how close it lands when it would do
+     none); then it misses by its level's spread. It picks the heavy shell and the
+     roller while it has them and the triple when it is close, keeping dirt for a
+     player sitting behind a hill. */
+  var SPREAD = { easy: { a: 10, p: 14 }, medium: { a: 3.2, p: 4 }, hard: { a: 1.8, p: 2.2 } };
+  function aim(M, who, arm) {
+    var other = M.tanks[1 - who], tx = other.x, ty = tankY(M, 1 - who) - TH / 2, best = null;
+    function look(a, p) {
+      var s = simulate(M, who, arm, a, p), v = 0, near = 1e9;
+      s.blasts.forEach(function (b) { v += b.dmg[1 - who] - 1.5 * b.dmg[who]; near = Math.min(near, Math.hypot(b.x - tx, b.y - ty)); });
+      var score = v * 100 - near;
+      if (!best || score > best.score) best = { angle: a, power: p, score: score, dmg: v };
+    }
+    var a, p;
+    if (arm === 'laser') {
+      for (a = -60; a <= 90; a += 2) look(a, 55);
+      var center = best.angle; for (a = Math.max(-60, center - 2); a <= Math.min(90, center + 2); a += 0.25) look(a, 55);
+      return best;
+    }
+    // about 200 shots an arm: a turn's thinking stays well under the bot's pause on a phone
+    for (a = 15; a <= 81; a += 6) for (p = 22; p <= 100; p += 6) look(a, p);
+    var a0 = best.angle, p0 = best.power;
+    for (a = Math.max(5, a0 - 3); a <= Math.min(85, a0 + 3); a += 1) for (p = Math.max(5, p0 - 3); p <= Math.min(100, p0 + 3); p += 1) look(a, p);
+    return best;
+  }
+  function gauss(rnd) { var u = 1 - rnd(), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function botPlan(M, who, level, rnd) {
+    var tries = ['heavy', 'roller', 'triple', 'shell'].filter(function (x) { return left(M, who, x) > 0; });
+    var best = null;
+    tries.forEach(function (arm) { var t = aim(M, who, arm); t.arm = arm; if (!best || t.dmg > best.dmg + 2) best = t; });
+    // Easy takes any weapon it has, by chance, not the one that would do most
+    if (level === 'easy') {
+      var any = ORDER.filter(function (x) { return x !== 'dirt' && left(M, who, x) > 0; }), pick = any[Math.min(any.length - 1, Math.floor(rnd() * any.length))];
+      best = aim(M, who, pick); best.arm = pick;
+    } else if (left(M, who, 'flower') > 0) { var flower = aim(M, who, 'flower'); flower.arm = 'flower'; best = flower; }
+    else if (left(M, who, 'laser') > 0 && best.dmg < 15) { var laser = aim(M, who, 'laser'); if (laser.dmg > 0) { laser.arm = 'laser'; best = laser; } }
+    var sp = SPREAD[level] || SPREAD.medium, lo = best.arm === 'laser' ? -60 : 5, hi = best.arm === 'laser' ? 90 : 85;
+    return { arm: best.arm, angle: Math.max(lo, Math.min(hi, Math.round((best.angle + gauss(rnd) * sp.a) * 10) / 10)),
+      power: best.arm === 'laser' ? 55 : Math.max(5, Math.min(100, Math.round((best.power + gauss(rnd) * sp.p) * 10) / 10)) };
+  }
+
+  // ended: a two-phone sync may carry the finished match, which a save never does
+  function validMatch(M, ended) {
+    if (!M || !Array.isArray(M.h) || M.h.length !== W + 1 || !Array.isArray(M.tanks) || M.tanks.length !== 2) return false;
+    if (!Array.isArray(M.score) || !Array.isArray(M.shots) || !Array.isArray(M.moves) || !Array.isArray(M.ammo) || !(M.turn === 0 || M.turn === 1)) return false;
+    if ((!ended && over(M)) || M.shots.some(function (s) { return s < 0 || s > SHOTS; }) || Math.abs(M.wind) > WIND) return false;
+    if (!Array.isArray(M.tunnels) || M.tunnels.length > 4 || !M.tunnels.every(function (t) {
+      return [t.x1, t.y1, t.x2, t.y2, t.w].every(function (v) { return typeof v === 'number' && isFinite(v); }) && t.w === 10 &&
+        t.x1 >= 0 && t.x1 <= W && t.y1 >= 0 && t.y1 <= H && t.x2 >= -1 && t.x2 <= W + 1 && t.y2 >= -1 && t.y2 <= H + 1 &&
+        Array.isArray(t.closed) && t.closed.every(function (c) { return Array.isArray(c) && c.length === 2 && c[0] >= 0 && c[1] <= 1 && c[0] <= c[1]; });
+    })) return false;
+    return M.h.every(function (v) { return typeof v === 'number' && v >= 0 && v <= H; }) && M.tanks.every(function (t) { return t.x >= 0 && t.x <= W; });
+  }
+
+  /* Two phones (#754): each phone runs the same shots on the same field, so only a turn's
+     input travels. Everything a match holds is a whole number (heights, places, points,
+     wind), so a 32-bit FNV-1a over it is a cheap check that the two phones still agree. */
+  function digest(M) {
+    var x = 0x811c9dc5;
+    function add(v) { v = v | 0; for (var k = 0; k < 32; k += 8) { x ^= (v >>> k) & 255; x = Math.imul(x, 16777619) >>> 0; } }
+    M.h.forEach(add);
+    M.tunnels.forEach(function (t) { [t.x1, t.y1, t.x2, t.y2, t.w].forEach(function (v) { add(Math.round(v * 100)); }); t.closed.forEach(function (c) { add(Math.round(c[0] * 10000)); add(Math.round(c[1] * 10000)); }); });
+    add(M.tanks[0].x); add(M.tanks[1].x);
+    M.score.forEach(add); M.shots.forEach(add); M.moves.forEach(add);
+    for (var s = 0; s < 2; s++) ORDER.forEach(function (a) { add(M.ammo[s][a]); });
+    add(M.turn); add(M.wind); add(M.n);
+    return ('0000000' + x.toString(16)).slice(-8);
+  }
+  // Which match stands when the two phones compare (on every connect, and after a
+  // mismatch): a later match, else the one with more shots fired; at the same shot a
+  // different field or digest means one phone went wrong, and the host's stands.
+  // 'take': adopt theirs; 'tell': they are behind, answer with ours; 'keep': nothing to do.
+  function syncPick(mine, theirs, guest) {
+    if ((theirs.g | 0) !== (mine.g | 0)) return (theirs.g | 0) > (mine.g | 0) ? 'take' : 'tell';
+    if ((theirs.n | 0) !== (mine.n | 0)) return (theirs.n | 0) > (mine.n | 0) ? 'take' : 'tell';
+    if (theirs.seed !== mine.seed || theirs.sum !== mine.sum) return guest ? 'take' : 'keep';
+    return 'keep';
+  }
+
+  return { W: W, H: H, TW: TW, TH: TH, WIND: WIND, SHOTS: SHOTS, MOVES: MOVES, FLOWERS: FLOWERS, LAST: LAST, ARMS: ARMS, ORDER: ORDER, SPREAD: SPREAD, terrain: terrain, groundY: groundY,
+    tankY: tankY, match: match, left: left, opens: opens, isDirt: isDirt, seal: seal, simulate: simulate, fire: fire, over: over, winner: winner, move: move, hand: hand, dig: dig, build: build, aim: aim, botPlan: botPlan, validMatch: validMatch,
+    digest: digest, syncPick: syncPick };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = TanksEngineFactory;
+/* ==== ENGINE END ==== */
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = window.Chogan, el = C.el;
+  var E = TanksEngineFactory();
+  var LEVELS = ['easy', 'medium', 'hard'];
+
+  C.boot({});
+  var ctx = C.game({
+    id: 'tanks',
+    name: { en: 'Tanks' },
+    accent: '#4A5D23',
+    mood: 'menu',
+    scroll: true,
+    strings: { en: {
+        field: 'A field and two tanks', vsBot: 'Against the bot', people: 'Two players', bot: 'Bot', playerN: 'Player {n}', newMatch: 'New match',
+        yourTurn: 'Your turn', turnOf: '{n}\'s turn', botThinks: '{n} is aiming', shotsLeft: 'Shots: {n}', movesLeft: 'Moves: {n}',
+        aimDrag: 'Grab anywhere on the field and pull back; let go to fire.', aimNums: 'Set the angle and power, then tap Fire.',
+        angle: 'Angle', power: 'Power', fireIt: 'Fire', calm: 'Calm', control: 'Aiming', ctlDrag: 'Drag', ctlNums: 'Numbers',
+        moveL: 'One step left', moveR: 'One step right', noMove: 'Can\'t go there.',
+        shell: 'Shell', heavy: 'Heavy', triple: 'Triple', roller: 'Roller', dirt: 'Dirt', laser: 'Laser', flower: 'Flower', flowerWait: 'last 2 turns', flowerReady: 'Flower is ready', moves: 'Moves:',
+        hitN: 'Points: {n}!', missed: 'Missed', selfHit: 'Hit yourself!', mound: 'A mound of dirt', draw: 'A draw', playerWon: '{n} wins',
+        points: 'Points',
+        kAngle: 'Raise or lower the angle', kPower: 'More or less power', kFire: 'Fire', kArm: 'Next weapon', kMove: 'Move the tank',
+        rules: 'Two tanks on the hills take turns firing; each has ten shots. You choose the angle and power; gravity pulls the shot down and the wind, which changes every turn, pushes it left or right. Every blast digs out the ground, and the earth above falls in. Your points are the damage you do to the other tank; damage to yourself scores for the other. Weapons: the plain shell, the heavy one with a big blast, the triple that fans out, the roller that runs downhill and then goes off, dirt that builds a mound to hide behind, the laser, a straight beam that goes through dirt, leaves a tunnel and scores 15 when it hits (two each), and the flower, one big blast and then four small ones, only on your last two turns (one each). Four times a match you can move your tank a step. After twenty shots the higher score wins. Switch the aiming behind the gear: drag or numbers.',
+        tutTitle1: 'The goal', tutText1: 'Fire at the other tank; every bit of damage is your points. After ten shots each, the higher score wins.',
+        tutTitle2: 'Aim', tutText2: 'Grab anywhere on the field and pull back like a slingshot; the angle and power show by the arrow. Watch the wind at the bottom.',
+        tutTitle3: 'Weapons and moves', tutText3: 'Pick a weapon from the row under the field. Laser and Flower are special: tap ? to read about them. The step buttons move your tank, four times a match.',
+      } }
+  });
+
+  var params = new URLSearchParams(location.search);
+  var prefs = ctx.store.get('prefs', null);
+  if (!prefs) prefs = { mode: 'bot', level: ctx.firstLevel('medium'), control: 'drag' };
+  if (prefs.mode !== 'bot' && prefs.mode !== 'people') prefs.mode = 'bot';
+  if (LEVELS.indexOf(prefs.level) < 0) prefs.level = ctx.firstLevel('medium');
+  if (prefs.control !== 'nums') prefs.control = 'drag';
+
+  // G: the game. phase: 'aim' (a person aims), 'busy' (a shot flies or the bot thinks),
+  // 'done'. arm: the weapon picked for this turn.
+  var G = null, timer = null, raf = 0, flight = null, blasts = [], floaters = [], groundFrames = null, pending = null, aiming = null, msg = '', arm = 'shell';
+
+  var cv = el('canvas', { class: 'tk-canvas', role: 'img', 'aria-label': C.t('field') });
+  var box = el('div', { class: 'tk-box' }, [cv]);
+  var top = el('div', { class: 'tk-top ch-above' });
+  var players = el('div', { class: 'tk-players ch-above' });
+  var status = el('div', { class: 'tk-status', role: 'status', 'aria-live': 'polite' });
+  var arms = el('div', { class: 'tk-arms' });
+  var pad = el('div', { class: 'tk-pad' });
+  var wrap = el('div', { class: 'tk-wrap ch-split' }, [el('div', { class: 'ch-fit' }, [box]), el('div', { class: 'ch-side' }, [top, players, status, arms, pad])]);
+
+  ctx.button({ icon: 'help', label: C.t('help'), onClick: showHelp });
+  ctx.button({ icon: 'refresh', label: C.t('newMatch'), onClick: askNew });
+  ctx.main.appendChild(wrap);
+  ctx.mount();
+
+  /* ------------------------------------------------------------ setup */
+
+  function seeded() { return Math.random; }
+
+  function newGame(o) {
+    stop();
+    G = { mode: o.mode, level: o.level, done: false, phase: 'aim' };
+    G.M = E.match(seeded());
+    prefs.mode = o.mode; prefs.level = o.level; ctx.store.set('prefs', prefs);
+    flight = null; blasts = []; floaters = []; groundFrames = null; pending = null; aiming = null; msg = ''; arm = 'shell';
+    render(); save(); startTurn();
+  }
+  function current() { return { mode: G.mode, level: G.level }; }
+  function fromPrefs() { return { mode: prefs.mode, level: prefs.level }; }
+
+  function isBot(seat) { return G.mode === 'bot' && seat === 1; }
+  function stop() { if (timer) { clearTimeout(timer); timer = null; } }
+  function later(fn, ms) { stop(); timer = setTimeout(function () { timer = null; fn(); }, ms); }
+  function afterPetals(fn, ms) {
+    pending = { fn: fn, due: performance.now() + ms };
+    later(function () { pending = null; fn(); }, ms);
+  }
+  function pname(seat) { return isBot(seat) ? C.t('bot') : C.t(seat === 0 && G.mode === 'bot' ? 'you' : 'playerN', { n: C.num(seat + 1) }); }
+
+  /* turns */
+
+  // same: the same turn goes on after a pause, so a weapon picked in it stays picked
+  function startTurn(same) {
+    if (!G || G.done) return;
+    var seat = G.M.turn;
+    if (G.M.shots[seat] <= 0) { G.M.turn = 1 - seat; seat = G.M.turn; }
+    if (same !== true || E.left(G.M, seat, arm) <= 0) arm = E.opens(G.M, seat);
+    clampAngle();
+    G.phase = isBot(seat) ? 'busy' : 'aim';
+    render();
+    if (isBot(seat)) later(botFire, C.ui.reduceMotion() ? 300 : 900);
+  }
+
+  function botFire() {
+    if (!G || G.done || !isBot(G.M.turn)) return;
+    var M = G.M, plan = E.botPlan(M, 1, G.level, seeded('bot' + M.n));
+    M.last[1] = { angle: plan.angle, power: plan.power };
+    shoot(1, plan.arm, plan.angle, plan.power);
+  }
+
+  function shoot(who, a, angle, power) {
+    var M = G.M;
+    if (E.left(M, who, a) <= 0) return;
+    G.phase = 'busy';
+    msg = ''; aiming = null;
+    var sim = E.simulate(M, who, a, angle, power);
+    C.feedback('whoosh');
+    flight = { who: who, arm: a, sim: sim, before: M.h.slice(), t0: performance.now(), angle: angle, power: power };
+    renderStatus(); renderPlayers(); renderArms(); renderPad();
+    // The shell's path is the information (why it missed), not decoration. A phone whose system
+    // asks for less motion (Android's animation scale 0 reads as that) lost every flight and
+    // showed only the result, so on a two-phone game the other player saw nothing (#956);
+    // it now gets a quick flight. Only the player's own Animations: Off skips it.
+    if (C.ui.motionOff() && a !== 'laser') { landed(); return; }
+    if (C.ui.reduceMotion()) flight.rate = 3;
+    kick();
+  }
+
+  function landed() {
+    var f = flight, M = G.M;
+    flight = null;
+    var r = E.fire(M, f.who, f.arm, f.angle, f.power, f.sim, seeded('wind' + M.n));
+    if (!r) return;
+    var now = performance.now();
+    f.sim.blasts.forEach(function (b, i) {
+      var at = now + i * (f.arm === 'flower' ? 250 : 80);
+      blasts.push({ x: b.x, y: b.y, r: b.r, t0: at, dirt: b.arm === 'dirt', petal: b.arm === 'petal' });
+      var d = b.dmg[1 - f.who], self = b.dmg[f.who];
+      if (d) floaters.push({ x: b.x, y: b.y - b.r, text: '+' + C.num(d), t0: at, who: f.who });
+      if (self) floaters.push({ x: M.tanks[f.who].x, y: E.tankY(M, f.who) - 30, text: '−' + C.num(self), t0: at, who: 1 - f.who, bad: true });
+    });
+    groundFrames = f.arm === 'flower' ? { before: f.before, blasts: f.sim.blasts, t0: now } : null;
+    var wait = f.arm === 'flower' ? 1000 : 0;
+    var self = f.sim.blasts.reduce(function (s, b) { return s + b.dmg[f.who]; }, 0);
+    if (f.arm === 'dirt') msg = C.t('mound');
+    else if (r.dealt) msg = C.t('hitN', { n: C.num(r.dealt) });
+    else if (self) msg = C.t('selfHit');
+    else msg = C.t('missed');
+    if (f.sim.blasts.length) C.feedback(r.dealt >= 30 ? 'boom' : 'thud'); else C.feedback('tap');
+    if (r.dealt) C.haptic('tap');
+    kick();
+    if (E.over(M)) {
+      G.done = true; G.phase = 'done';
+      render();
+      afterPetals(finish, wait + (C.ui.reduceMotion() ? 300 : 1800));
+      return;
+    }
+    save();
+    render();
+    afterPetals(startTurn, wait + (C.ui.reduceMotion() ? 200 : 900));
+  }
+
+  /* ------------------------------------------------------------ result */
+
+  function finish() {
+    stop();
+    var M = G.M, w = E.winner(M), won = G.mode === 'people' ? null : w === 0;
+    var label = C.num(M.score[0]) + '–' + C.num(M.score[1]);
+    ctx.clearSave();
+    ctx.finish({ won: won,
+      title: w < 0 ? C.t('draw') : (G.mode === 'people' ? C.t('playerWon', { n: pname(w) }) : (won ? C.t('won') : C.t('lost'))),
+      lines: [{ label: C.t('points'), value: label }],
+      onAgain: function () { newGame(current()); }
+    });
+  }
+
+  /* In-progress board only */
+
+  ctx.autosave(function () { return G && !G.done && G.M.n ? { g: { mode: G.mode, level: G.level, M: G.M } } : { inProgress: false }; });
+  function save() { ctx.save(); }
+  function validSave(sv) { var g = sv && sv.g; return !!(g && (g.mode === 'bot' || g.mode === 'people') && LEVELS.indexOf(g.level) >= 0 && E.validMatch(g.M)); }
+  function restore(g) { G = { mode: g.mode, level: g.level, M: g.M, done: false, phase: 'aim' }; render(); startTurn(); }
+  function askNew() { settings(); }
+  function settings() {
+    var o = G ? current() : fromPrefs(), body = el('div', { class: 'ch-col', style: { gap: 'var(--s-3)', 'align-items': 'center' } });
+    function rows() {
+      body.innerHTML = '';
+      var modes = [{ value: 'bot', label: C.t('vsBot') }, { value: 'people', label: C.t('people') }];
+      body.appendChild(C.ui.segmented(modes, o.mode, function (v) { o.mode = v; rows(); }));
+      if (o.mode === 'bot') body.appendChild(C.ui.segmented(LEVELS.map(function (l) { return { value: l, label: C.t(l) }; }), o.level, function (v) { o.level = v; }));
+      if (G && !G.done && G.M.n) body.appendChild(el('p', { class: 'ch-xs ch-dim', text: C.t('resetWarn') }));
+    }
+    rows();
+    C.ui.modal({
+      title: C.t('newMatch'), closeButton: true, body: [body],
+      actions: [{ label: C.t('cancel') }, { label: C.t('start'), kind: 'primary', onClick: function () { newGame(o); } }]
+    });
+  }
+  // The aim control lives behind the gear, as in Gorillas: drag like a slingshot or numbers
+  function showSettings() {
+    var seg = C.ui.segmented([{ value: 'drag', label: C.t('ctlDrag') }, { value: 'nums', label: C.t('ctlNums') }], prefs.control, function (v) {
+      prefs.control = v === 'nums' ? 'nums' : 'drag';
+      ctx.store.set('prefs', prefs);
+      aiming = null;
+      render();
+    });
+    C.ui.modal({
+      title: C.t('settings'),
+      body: [el('div', { class: 'ch-list' }, [el('div', { class: 'ch-item' }, [el('div', { class: 'ch-item__label', text: C.t('control') }), seg])])],
+      actions: [{ label: C.t('done'), kind: 'primary' }]
+    });
+  }
+
+  /* --------------------------------------------------------------- draw */
+
+  function css(name, fb) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb; }
+  function dark() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t === 'dark') return true;
+    if (t === 'light') return false;
+    return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function palette() {
+    // #2002: e-ink: the ground is a line on white, so tanks and shots stand out
+    if (C.eink && C.eink()) return { sky0: '#FFF', sky1: '#FFF', earth0: '#FFF', earth1: '#FFF', grass: '#000', t: ['#000', '#000'], text: '#000', halo: '#FFF', star: null };
+    return dark()
+      ? { sky0: '#141A2E', sky1: '#33405F', earth0: '#4B6B3A', earth1: '#3A2E22', grass: '#6E9A4E', t: ['#5C8FE0', '#E0705C'], text: '#F4EEE4', halo: 'rgba(0,0,0,.7)', star: 'rgba(255,255,255,.5)' }
+      : { sky0: '#9FD3EE', sky1: '#F2F8EC', earth0: '#7FA458', earth1: '#8B6A44', grass: '#5E8C3A', t: ['#2F6FD0', '#C8473A'], text: '#1F1A17', halo: 'rgba(255,255,255,.85)', star: null };
+  }
+  function font(px) { return '800 ' + px + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); }
+
+  function drawTank(g, M, i, P, angleDeg) {
+    var t = M.tanks[i], y = E.tankY(M, i), dir = i === 0 ? 1 : -1, a = (angleDeg == null ? 45 : angleDeg) * Math.PI / 180;
+    g.strokeStyle = P.t[i]; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(t.x, y - E.TH + 2); g.lineTo(t.x + Math.cos(a) * 16 * dir, y - E.TH + 2 - Math.sin(a) * 16); g.stroke();
+    g.fillStyle = P.t[i];
+    C.rrect(g, t.x - E.TW / 2, y - E.TH + 2, E.TW, E.TH - 4, 4); g.fill();
+    g.beginPath(); g.arc(t.x, y - E.TH + 2, 7, Math.PI, 0); g.fill();
+    // #2002: both tanks are black there, so the second one is hollow
+    if (i === 1 && C.eink && C.eink()) { g.fillStyle = '#FFF'; g.fillRect(t.x - E.TW / 2 + 3, y - E.TH + 5, E.TW - 6, E.TH - 10); }
+    g.fillStyle = 'rgba(0,0,0,.45)';
+    C.rrect(g, t.x - E.TW / 2 - 1, y - 4, E.TW + 2, 5, 2.5); g.fill();
+  }
+
+  function paint(g, w, h, now, card) {
+    var M = G.M, P = palette(), k = w / E.W, up = Math.max(0, h / k - E.H);
+    var sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, P.sky0); sky.addColorStop(1, P.sky1);
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    // a taller view is only more sky: the world, the ground and every shot keep their
+    // coordinates, so the physics and the bot are the same at every screen shape (#714)
+    g.save(); g.scale(k, k); g.translate(0, up);
+    if (P.star) { g.fillStyle = P.star; for (var s = 0; s < 30; s++) g.fillRect((s * 97) % E.W, (s * 53) % (160 + up) - up, 1.5, 1.5); }
+    // the ground: the terrain heights, with a band of grass on top
+    // the ground changes when a shot lands, not while it flies
+    var hh = M.h;
+    if (groundFrames) {
+      hh = groundFrames.before;
+      groundFrames.blasts.forEach(function (b, i) { if (now >= groundFrames.t0 + i * 250) hh = b.h; });
+      if (now >= groundFrames.t0 + 1000) groundFrames = null;
+    }
+    var earth = g.createLinearGradient(0, E.H - 360, 0, E.H);
+    earth.addColorStop(0, P.earth0); earth.addColorStop(1, P.earth1);
+    g.fillStyle = earth;
+    g.beginPath(); g.moveTo(0, E.H);
+    for (var x = 0; x <= E.W; x += 2) g.lineTo(x, E.H - hh[x]);
+    g.lineTo(E.W, E.H); g.closePath(); g.fill();
+    var EK = !!(C.eink && C.eink());
+    // Paint only the part below the current surface. A sealed span is solid earth again.
+    g.save(); g.beginPath(); g.moveTo(0, E.H);
+    for (x = 0; x <= E.W; x += 2) g.lineTo(x, E.H - hh[x]);
+    g.lineTo(E.W, E.H); g.closePath(); g.clip();
+    g.strokeStyle = P.sky1; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath();
+    M.tunnels.forEach(function (t) {
+      var dx = t.x2 - t.x1, dy = t.y2 - t.y1, len = Math.hypot(dx, dy), open = false;
+      for (var q = 0; q <= len; q += 1) {
+        var px = t.x1 + dx * q / len, py = t.y1 + dy * q / len;
+        var shut = t.closed.some(function (c) { return q / len >= c[0] && q / len <= c[1]; });
+        if (!shut && !open) g.moveTo(px, py);
+        else if (!shut && (q + 1 > len || t.closed.some(function (c) { return (q + 1) / len >= c[0] && (q + 1) / len <= c[1]; }))) g.lineTo(px, py);
+        open = !shut;
+      }
+    }); g.stroke(); g.restore();
+    g.strokeStyle = P.grass; g.lineWidth = 3;
+    g.beginPath(); for (x = 0; x <= E.W; x += 2) { if (x === 0) g.moveTo(x, E.H - hh[x]); else g.lineTo(x, E.H - hh[x]); } g.stroke();
+    // the tanks, each turret at its last aim (the aim being set now, for the one aiming)
+    var aim = aimNow();
+    for (var i = 0; i < 2; i++) drawTank(g, M, i, P, aim && M.turn === i ? aim.angle : M.last[i].angle);
+    if (aim && !card) {
+      var hp = E.hand(M, M.turn), dir = M.turn === 0 ? 1 : -1, a = aim.angle * Math.PI / 180, len = arm === 'laser' ? 74 : 20 + aim.power * 0.8;
+      var tx = hp.x + Math.cos(a) * len * dir, ty = hp.y - Math.sin(a) * len;
+      g.strokeStyle = EK ? '#000' : css('--game', '#4A5D23'); g.fillStyle = g.strokeStyle; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(hp.x, hp.y); g.lineTo(tx, ty); g.stroke();
+      g.beginPath(); g.arc(tx, ty, 4, 0, Math.PI * 2); g.fill();
+      var label = Math.round(aim.angle) + '°' + (arm === 'laser' ? '' : ' · ' + Math.round(aim.power));
+      g.font = font(18); g.textAlign = dir > 0 ? 'left' : 'right'; g.textBaseline = 'bottom';
+      g.lineWidth = 4; g.strokeStyle = P.halo; g.strokeText(label, tx + dir * 6, ty - 4);
+      g.fillStyle = P.text; g.fillText(label, tx + dir * 6, ty - 4);
+    }
+    // shots in flight, each with a short trail
+    if (flight && !card) {
+      var n = Math.floor((now - flight.t0) / 1000 * 60 * (flight.rate || 1)), done = true;
+      if (flight.arm === 'laser') {
+        var ray = flight.sim.paths[0], last = ray[ray.length - 1];
+        g.strokeStyle = EK ? '#000' : '#F8F876'; g.lineWidth = 5; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ray[0][0], ray[0][1]); g.lineTo(last[0], last[1]); g.stroke();
+        flight.done = now - flight.t0 >= 330;
+      } else {
+      flight.sim.paths.forEach(function (path) {
+        var m = Math.min(path.length - 1, n);
+        if (m < path.length - 1) done = false;
+        g.strokeStyle = EK ? '#000' : 'rgba(255,255,255,.5)'; g.lineWidth = 2;
+        g.beginPath(); for (var q = Math.max(0, m - 10); q <= m; q++) { if (q === Math.max(0, m - 10)) g.moveTo(path[q][0], path[q][1]); else g.lineTo(path[q][0], path[q][1]); } g.stroke();
+        g.fillStyle = '#2B2B2B'; g.beginPath(); g.arc(path[m][0], path[m][1], 3.5, 0, Math.PI * 2); g.fill();
+      });
+      flight.done = done;
+      }
+    }
+    // blasts: rings that grow and fade; dirt is a brown puff
+    blasts = blasts.filter(function (b) { return now - b.t0 < (b.petal ? 1300 : 700); });
+    blasts.forEach(function (b) {
+      var t = (now - b.t0) / (b.petal ? 1200 : 600); if (t < 0 || t > 1) return;
+      if (b.petal && !EK) {
+        // a pink petal with a yellow middle, so the four show together as a flower
+        var pr = b.r * Math.min(1, 0.4 + 2 * t), fade = Math.min(1, 2 - 2 * t);
+        g.fillStyle = 'rgba(240,98,146,' + fade * 0.85 + ')'; g.beginPath(); g.arc(b.x, b.y - 6, pr, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,214,79,' + fade + ')'; g.beginPath(); g.arc(b.x, b.y - 6, pr * 0.4, 0, Math.PI * 2); g.fill();
+        return;
+      }
+      g.fillStyle = b.dirt ? 'rgba(139,106,68,' + (1 - t) + ')' : 'rgba(255,196,64,' + (1 - t) + ')';
+      g.beginPath(); g.arc(b.x, b.y, b.r * (0.4 + 0.8 * t), 0, Math.PI * 2);
+      if (EK) { g.strokeStyle = '#000'; g.lineWidth = 3; g.stroke(); return; }
+      g.fill();
+      if (!b.dirt) { g.fillStyle = 'rgba(232,90,40,' + (1 - t) * 0.9 + ')'; g.beginPath(); g.arc(b.x, b.y, b.r * (0.2 + 0.5 * t), 0, Math.PI * 2); g.fill(); }
+    });
+    // points float up from where they were scored
+    floaters = floaters.filter(function (f) { return now - f.t0 < 1400; });
+    floaters.forEach(function (f) {
+      var t = (now - f.t0) / 1400; if (t < 0) return;
+      g.globalAlpha = 1 - t; g.font = font(16); g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 4; g.strokeStyle = P.halo; g.strokeText(f.text, f.x, f.y - 30 * t);
+      g.fillStyle = f.bad && !EK ? '#C8302A' : P.t[f.who]; g.fillText(f.text, f.x, f.y - 30 * t);
+      g.globalAlpha = 1;
+    });
+    // the wind at the bottom
+    var wv = M.wind;
+    g.fillStyle = EK ? '#FFF' : 'rgba(255,255,255,.85)'; C.rrect(g, E.W / 2 - 70, E.H - 28, 140, 20, 10); g.fill();
+    if (EK) { g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); }
+    g.fillStyle = '#1F1A17'; g.strokeStyle = '#1F1A17'; g.lineWidth = 3; g.font = font(11); g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (!wv) g.fillText(C.t('calm'), E.W / 2, E.H - 18);
+    else {
+      var L = 8 + Math.abs(wv) / E.WIND * 50, sx = E.W / 2 - Math.sign(wv) * L / 2, ex = E.W / 2 + Math.sign(wv) * L / 2;
+      g.beginPath(); g.moveTo(sx, E.H - 18); g.lineTo(ex, E.H - 18); g.stroke();
+      g.beginPath(); g.moveTo(ex, E.H - 18); g.lineTo(ex - Math.sign(wv) * 7, E.H - 24); g.lineTo(ex - Math.sign(wv) * 7, E.H - 12); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+
+  var VIEW_H = 900;                     // the tallest view, in world units, matching --fit-ar
+  function size() {
+    var r = box.getBoundingClientRect(), w = Math.floor(Math.min(r.width, r.height * E.W / E.H));
+    w = Math.max(160, w || 0);
+    // whatever height the slot has beyond the field's own becomes sky, up to VIEW_H
+    var h = Math.min(Math.floor(r.height) || 0, Math.round(w * VIEW_H / E.W));
+    return { w: w, h: Math.max(Math.round(w * E.H / E.W), h) };
+  }
+  function draw() {
+    if (!G) return;
+    var S = size(), dpr = Math.min(2, window.devicePixelRatio || 1), now = performance.now();
+    // both sides: a new canvas is 300×150 (#359)
+    if (cv.width !== Math.round(S.w * dpr) || cv.height !== Math.round(S.h * dpr)) { cv.width = Math.round(S.w * dpr); cv.height = Math.round(S.h * dpr); }
+    cv.style.width = S.w + 'px'; cv.style.height = S.h + 'px';
+    var g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paint(g, S.w, S.h, now);
+    if (flight && flight.done) landed();
+  }
+  function loop() {
+    raf = 0;
+    draw();
+    var moving = flight || aiming || blasts.length || floaters.length;
+    if (moving && !document.hidden) raf = requestAnimationFrame(loop);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+
+  function cardPaint() {
+    return function (g, W, H) {
+      var w = Math.min(W, H * E.W / E.H), h = w * E.H / E.W;
+      g.save(); g.translate((W - w) / 2, (H - h) / 2);
+      paint(g, w, h, performance.now(), true);
+      g.restore();
+    };
+  }
+
+  /* ----------------------------------------------------------------- ui */
+
+  function aimNow() {
+    if (!G || G.phase !== 'aim' || isBot(G.M.turn)) return null;
+    if (prefs.control === 'drag') return aiming && aiming.aim ? aiming.aim : null;
+    return G.M.last[G.M.turn];
+  }
+  function renderTop() {
+    top.innerHTML = '';
+    top.appendChild(el('button', { class: 'ch-badge ch-tap', type: 'button', onclick: askNew, text: G.mode === 'bot' ? C.t('vsBot') + ' · ' + C.t(G.level) : C.t('people') }));
+    var gear = el('button', { class: 'ch-iconbtn tk-gear', type: 'button', 'aria-label': C.t('settings'), title: C.t('settings') }, [C.icon('gear', 20)]);
+    gear.addEventListener('click', showSettings); top.appendChild(gear);
+  }
+  function renderPlayers() {
+    players.innerHTML = '';
+    var P = palette();
+    for (var s = 0; s < 2; s++) {
+      var box = players.appendChild(el('div', { class: 'tk-player' + (G.M.turn === s && !G.done ? ' tk-player--on' : '') }, [
+        el('i', { class: 'tk-player__dot', style: { background: P.t[s] } }),
+        el('span', { class: 'tk-player__name', text: pname(s) }),
+        el('span', { class: 'tk-player__shots', text: C.t('shotsLeft', { n: C.num(G.M.shots[s]) }) }),
+        el('span', { class: 'tk-player__score', text: C.num(G.M.score[s]) })
+      ]));
+    }
+  }
+  function renderStatus() {
+    var seat = G.M.turn, who = isBot(seat) ? C.t('botThinks', { n: pname(seat) }) : (G.mode === 'people' ? C.t('turnOf', { n: pname(seat) }) : C.t('yourTurn'));
+    var how = canShow() ? ' — ' + C.t(E.left(G.M, seat, 'flower') > 0 ? 'flowerReady' : prefs.control === 'nums' ? 'aimNums' : 'aimDrag') : '';
+    status.textContent = flight ? '…' : (msg && (G.phase !== 'aim' || G.done) ? msg : who + how);
+  }
+  // the weapons with what is left of each, and the two step buttons with the moves left
+  // Outside the player's own aim (the bot's turn, a shot in flight, the end) the row is
+  // only hidden, never removed: removing it let the board grow and shrink every turn.
+  function renderArms() {
+    arms.innerHTML = '';
+    if (!G) return;
+    var seat = G.M.turn;
+    arms.style.visibility = canShow() ? '' : 'hidden';
+    E.ORDER.forEach(function (a) {
+      var n = E.left(G.M, seat, a), b = el('button', { class: 'tk-arm' + (a === arm ? ' tk-arm--on' : ''), type: 'button' },
+        [el('span', { text: C.t(a) }), (a === 'shell' || (a === 'flower' && G.M.shots[seat] > E.LAST)) ? null : el('b', { text: C.num(n) }), a === 'flower' && G.M.shots[seat] > E.LAST ? el('small', { text: C.t('flowerWait') }) : null].filter(Boolean));
+      if (n <= 0) b.disabled = true;
+      b.addEventListener('click', function () { arm = a; clampAngle(); renderArms(); renderPad(); draw(); });
+      arms.appendChild(b);
+    });
+    var mv = G.M.moves[seat];
+    var stepBtn = function (d, label, icon) {
+      var b = el('button', { class: 'tk-arm', type: 'button', 'aria-label': C.t(label), title: C.t(label), text: icon });
+      if (mv <= 0) b.disabled = true;
+      b.addEventListener('click', function () { stepTank(d); });
+      return b;
+    };
+    var steps = el('span', { class: 'tk-steps', dir: 'ltr', role: 'group', 'aria-label': C.t('movesLeft', { n: C.num(mv) }) });
+    var count = el('span', { class: 'tk-moves' }, [el('i', { text: C.t('moves') + ' ' }), el('b', { text: C.num(mv) })]);
+    // The field is drawn left to right in every language, so in Persian the row's RTL
+    // order put ◀ (step left) on the right (#510); the pair keeps its own direction.
+    steps.appendChild(count); steps.appendChild(stepBtn(-1, 'moveL', '◀')); steps.appendChild(stepBtn(1, 'moveR', '▶'));
+    arms.appendChild(steps);
+  }
+  function clampAngle() { if (G && arm !== 'laser') { G.M.last[G.M.turn].angle = Math.max(0, G.M.last[G.M.turn].angle); if (aiming && aiming.aim) aiming.aim.angle = Math.max(0, aiming.aim.angle); } }
+  function stepTank(d) {
+    if (!canAim()) return;
+    if (!E.move(G.M, G.M.turn, d)) { C.feedback('bad'); msg = C.t('noMove'); renderStatus(); return; }
+    C.feedback('tap');
+    save(); render();
+  }
+  function dial(key, min, max) {
+    var val = el('span', { class: 'tk-dial__val' });
+    function show() { var v = G.M.last[G.M.turn][key]; val.textContent = C.num(Math.round(v)) + (key === 'angle' ? '°' : ''); }
+    function step(d) { var L = G.M.last[G.M.turn]; L[key] = Math.max(min, Math.min(max, Math.round(L[key]) + d)); show(); draw(); }
+    function btn(d, label) {
+      var b = el('button', { class: 'ch-iconbtn', type: 'button', 'aria-label': C.t(key) + ' ' + label, text: label });
+      var rep = null, t0 = null, end = function () { clearTimeout(t0); clearInterval(rep); t0 = rep = null; };
+      b.addEventListener('pointerdown', function (e) {
+        if (!canAim()) return;
+        e.preventDefault(); step(d);
+        t0 = setTimeout(function () { rep = setInterval(function () { step(d); }, 70); }, 380);
+      });
+      b.addEventListener('pointerup', end); b.addEventListener('pointerleave', end); b.addEventListener('pointercancel', end);
+      return b;
+    }
+    show();
+    return el('div', { class: 'tk-dial' }, [el('span', { class: 'tk-dial__lbl', text: C.t(key) }), btn(-1, '−'), val, btn(1, '+')]);
+  }
+  function renderPad() {
+    pad.innerHTML = '';
+    if (!G || prefs.control !== 'nums') return;
+    pad.style.visibility = canShow() ? '' : 'hidden';
+    pad.appendChild(dial('angle', arm === 'laser' ? -60 : 0, 90));
+    if (arm !== 'laser') pad.appendChild(dial('power', 1, 100));
+    var go = el('button', { class: 'ch-btn ch-btn--primary', type: 'button', text: C.t('fireIt') });
+    go.addEventListener('click', function () { if (canAim()) { var L = G.M.last[G.M.turn]; shoot(G.M.turn, arm, L.angle, L.power); } });
+    pad.appendChild(go);
+  }
+  function render() {
+    if (!G) return;
+    renderTop(); renderPlayers(); renderStatus(); renderArms(); renderPad();
+    draw(); kick();
+  }
+
+  /* -------------------------------------------------------------- input */
+
+  function canShow() { return G && !G.done && G.phase === 'aim' && !isBot(G.M.turn); }
+  function canAim() { return canShow() && !document.querySelector('.ch-scrim'); }
+  // A slingshot, as in Gorillas: the pull sets the shot, the other way; a full pull is
+  // 40% of the field's width
+  function pullAim(dx, dy) {
+    var dir = G.M.turn === 0 ? 1 : -1, tx = -dx * dir, ty = dy, len = Math.hypot(dx, dy), full = size().w * 0.4;
+    var angle = Math.atan2(ty, tx) * 180 / Math.PI;
+    if (tx < 0) angle = ty >= 0 ? 90 : (arm === 'laser' ? -60 : 0);
+    return { angle: Math.round(Math.max(arm === 'laser' ? -60 : 0, Math.min(90, angle))), power: Math.max(0, Math.min(100, Math.round(len / full * 100))) };
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    if (!canAim() || prefs.control !== 'drag') return;
+    e.preventDefault();
+    aiming = { id: e.pointerId, x: e.clientX, y: e.clientY, aim: null };
+    try { cv.setPointerCapture(e.pointerId); } catch (er) { /* old browsers */ }
+    kick();
+  });
+  cv.addEventListener('pointermove', function (e) { if (aiming && e.pointerId === aiming.id) aiming.aim = pullAim(e.clientX - aiming.x, e.clientY - aiming.y); });
+  cv.addEventListener('pointerup', function (e) {
+    if (!aiming || e.pointerId !== aiming.id) return;
+    var a = aiming.aim;
+    aiming = null;
+    // a short pull is taken back, not fired
+    if (!a || a.power < 6 || !canAim()) { draw(); return; }
+    G.M.last[G.M.turn].angle = a.angle; G.M.last[G.M.turn].power = a.power;
+    shoot(G.M.turn, arm, a.angle, a.power);
+  });
+  cv.addEventListener('pointercancel', function () { aiming = null; draw(); });
+
+  // Keys: ↑ ↓ angle, ← → power (towards the other tank is more), Tab the next weapon,
+  // , and . move the tank, Space or Enter fires
+  window.addEventListener('keydown', function (e) {
+    if (!canAim()) return;
+    var tg = e.target, tag = tg && tg.tagName;
+    if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+    var L = G.M.last[G.M.turn], step = e.shiftKey ? 5 : 1, dir = G.M.turn === 0 ? 1 : -1, k = e.key;
+    if (k === 'ArrowUp' || k === 'ArrowDown') L.angle = Math.max(arm === 'laser' ? -60 : 0, Math.min(90, Math.round(L.angle) + (k === 'ArrowUp' ? step : -step)));
+    else if ((k === 'ArrowLeft' || k === 'ArrowRight') && arm !== 'laser') L.power = Math.max(1, Math.min(100, Math.round(L.power) + (k === 'ArrowRight' ? step : -step) * dir));
+    else if (k === 'Tab') { e.preventDefault(); var i = E.ORDER.indexOf(arm); for (var t = 1; t <= E.ORDER.length; t++) { var nx = E.ORDER[(i + t) % E.ORDER.length]; if (E.left(G.M, G.M.turn, nx) > 0) { arm = nx; break; } } clampAngle(); renderArms(); renderPad(); draw(); return; }
+    else if (k === ',' || k === '.') { e.preventDefault(); stepTank(k === ',' ? -1 : 1); return; }
+    else if (k === ' ' || k === 'Enter') { e.preventDefault(); shoot(G.M.turn, arm, L.angle, L.power); return; }
+    else return;
+    e.preventDefault();
+    if (prefs.control === 'drag') aiming = { id: -1, aim: { angle: L.angle, power: L.power } };
+    renderPad(); draw();
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(function () { if (G) draw(); }).observe(box);
+  else window.addEventListener('resize', function () { if (G) draw(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && G) kick(); });
+  if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { draw(); }); } catch (er) { /* old WebViews */ } }
+  // A pause mid-flight lets that shot fly again when the game comes back
+  C.onPause(function () { stop(); aiming = null; });
+  C.onResume(function () {
+    if (!G) return;
+    if (flight) { flight.t0 = performance.now(); flight.done = false; kick(); return; }
+    if (pending) { var p = pending; afterPetals(p.fn, Math.max(0, p.due - performance.now())); kick(); return; }
+    if (!G.done) startTurn(true);
+  });
+
+  /* --------------------------------------------------------------- help */
+
+  function kb(k, what) { return el('div', { class: 'ch-item' }, [el('div', { class: 'ch-item__label', text: what }), el('span', { class: 'ch-badge', text: k })]); }
+  function showHelp() {
+    C.ui.modal({
+      title: C.t('help'),
+      body: [
+        el('p', { class: 'ch-dim', text: C.t('rules') }),
+        el('h3', { style: { 'margin-top': 'var(--s-4)' }, text: C.t('keyboard') }),
+        el('div', { class: 'ch-list' }, [kb('↑ ↓ / Shift', C.t('kAngle')), kb('← → / Shift', C.t('kPower')), kb('Tab', C.t('kArm')), kb(', .', C.t('kMove')), kb('Space / Enter', C.t('kFire'))])
+      ],
+      actions: [{ label: C.t('tutorial'), onClick: function () { ctx.showTutorial(TUT); } }, { label: C.t('done'), kind: 'primary' }]
+    });
+  }
+  function tArt(kind) {
+    var tank = function (x, y, c, d) { return '<g transform="translate(' + x + ' ' + y + ')"><path d="M0 -10 l' + (12 * d) + ' -9" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round"/><rect x="-12" y="-10" width="24" height="8" rx="3" fill="' + c + '"/><path d="M-7 -10a7 7 0 0 1 14 0z" fill="' + c + '"/></g>'; };
+    var s = '<svg viewBox="0 0 220 110" width="100%" direction="ltr"><rect width="220" height="110" rx="10" fill="#9FD3EE"/>' +
+      '<path d="M0 110 L0 80 Q 40 60 70 74 T 140 66 T 220 82 L220 110 Z" fill="#7FA458"/>' + tank(36, 70, '#2F6FD0', 1) + tank(186, 78, '#C8473A', -1);
+    if (kind === 1) s += '<path d="M48 52 Q 112 -4 180 64" fill="none" stroke="#2B2B2B" stroke-width="2" stroke-dasharray="4 4"/><circle cx="186" cy="70" r="14" fill="rgba(255,196,64,.7)"/>';
+    if (kind === 2) s += '<path d="M48 54 L76 30" stroke="#4A5D23" stroke-width="3.5" stroke-linecap="round"/><text x="80" y="32" font-size="12" font-weight="800" fill="#1F1A17">45° · 60</text>';
+    if (kind === 3) s += '<rect x="56" y="8" width="108" height="20" rx="10" fill="#fff"/><text x="110" y="22" font-size="11" font-weight="700" text-anchor="middle" fill="#1F1A17">◀  ●  ●  ●  ▶</text>';
+    return s + '</svg>';
+  }
+  var TUT = [
+    { title: C.t('tutTitle1'), text: C.t('tutText1'), art: tArt(1) },
+    { title: C.t('tutTitle2'), text: C.t('tutText2'), art: tArt(2) },
+    { title: C.t('tutTitle3'), text: C.t('tutText3'), art: tArt(3) }
+  ];
+
+  /* -------------------------------------------------------------- start */
+
+  var saved = ctx.loadSave();
+  if (validSave(saved)) {
+    restore(saved.g);
+  } else {
+    newGame(fromPrefs());
+  }
+  ctx.tutorialIfNew(TUT);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (G) draw(); });
+})();
+</script>
+</body>
+</html>

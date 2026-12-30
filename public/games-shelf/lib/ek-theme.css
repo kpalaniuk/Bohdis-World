@@ -1,0 +1,162 @@
+/* This site's own look; generated from scripts/games-shelf/site-theme.css. */
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap");
+
+/* Bohdi's World look for the games shelf: 8-bit, dark, square corners, hard shadows.
+   The game pages link this file last, so it wins over each game's own colours.
+   Edit this file, then run `npm run games:sync` to publish it next to the games. */
+
+/* ---- Colours, sizes and corners every game reads ---- */
+html:root:root {
+  color-scheme: dark;
+  --f: "VT323", ui-monospace, "Courier New", monospace;
+  --c-bg: #1a1a1a; --c-bg-tint: #111111; --c-surface: #2d2d2d; --c-surface-2: #3a3a3a; --c-surface-3: #4a4a4a; --c-line: #4a4a4a;
+  --c-text: #ffffff; --c-text-dim: #c9c9c9; --c-text-faint: #c9c9c9;
+  --c-accent: #98D8AA; --c-accent-soft: #3a3a3a; --c-accent-ink: #1a1a1a;
+  --c-good: #98D8AA; --c-good-soft: #3a3a3a; --c-warn: #FFD700; --c-warn-soft: #3a3a3a; --c-bad: #ff6b4a; --c-bad-soft: #3a3a3a; --c-gold: #FFD700;
+  --game: #98D8AA !important; --game-soft: #3a3a3a !important; --game-ink-dark: #1a1a1a !important; --game-text-dark: #ffffff !important;
+  --fs-xs: 18px; --fs-sm: 20px; --fs-md: 22px; --fs-lg: 26px; --fs-xl: 32px;
+  --r-xs: 0px; --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-xl: 0px; --r-pill: 0px;
+  --sh-1: 3px 3px 0 #000; --sh-2: 3px 3px 0 #000; --sh-3: 4px 4px 0 #000; --sh-rest: 3px 3px 0 #000; --sh-lift: 3px 3px 0 #000;
+  --tap: 44px;
+}
+@media (min-width: 520px) and (min-height: 520px) { html:root:root { --tap: 52px; } }
+
+/* ---- The frame: nothing scrolls, the game fills it ---- */
+html { -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden !important; margin: 0; }
+html:root body { background: #1a1a1a; font-family: var(--f); font-size: 20px; line-height: 1.15; }
+.ch-gamebar { display: none !important; }
+.ch-gameroot { width: 100%; height: 100%; display: flex; flex-direction: column; padding: 0 !important; }
+.ch-gamemain { flex: 1; min-height: 0; overflow: hidden !important; padding: 4px !important; }
+
+/* ---- Words ---- */
+.ch-gameroot p, .ch-gameroot span, .ch-gameroot small, .ch-badge { font-size: max(18px, 1em); }
+.fr-status, .ch-hint, [class$="-status"], [class$="__hint"], [class$="-hint"] { font-family: var(--f) !important; color: #ffffff !important; }
+
+/* ---- Buttons: thick black edge, hard shadow, a press moves them ---- */
+.ek-controls button, .ch-seg button, .ch-modal button, .ch-gameroot button:not(.cs-sq) {
+  min-width: var(--tap); min-height: var(--tap); color: #ffffff; background: #3a3a3a;
+  border: 3px solid #000000; border-radius: 0; box-shadow: 3px 3px 0 #000000; font: 20px var(--f);
+}
+.ch-gameroot button:not(.cs-sq):active, .ek-controls button:active, .ch-modal button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000000; }
+.ch-gameroot button:focus-visible, .ch-modal button:focus-visible { outline: 3px solid #4A90D9; outline-offset: 2px; }
+.ch-gameroot button.ch-btn--primary, .ch-gameroot button.is-on, .ch-modal button.ch-btn--primary, .ch-gameroot button[aria-pressed="true"] { background: #98D8AA; color: #1a1a1a; }
+.ch-gameroot button:disabled { opacity: .5; box-shadow: none; }
+.ch-iconbtn { min-width: var(--tap) !important; min-height: var(--tap) !important; color: #ffffff; }
+.ch-badge { border-radius: 0; border: 2px solid #000000; }
+
+/* ---- The game's own row of buttons (help, undo, new game) ---- */
+.ek-controls { flex: none; display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 4px 8px; background: #111111; border-top: 4px solid #2d2d2d; }
+.ch-gamebar__stat { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 56px; padding: 0 4px; font: 18px var(--f); color: #c9c9c9; }
+.ch-gamebar__stat b { font: 12px "Press Start 2P", var(--f); line-height: 1.6; color: #FFD700; }
+
+/* ---- Pop-up boxes ---- */
+.ch-scrim { background: rgba(17, 17, 17, .92); }
+.ch-modal { border: 4px solid #98D8AA; border-radius: 0; background: #2d2d2d; box-shadow: 6px 6px 0 #000000; }
+.ch-modal__head h2 { font: 13px "Press Start 2P", var(--f); line-height: 1.6; color: #98D8AA; }
+.ch-modal h3 { font: 11px "Press Start 2P", var(--f); line-height: 1.6; color: #4A90D9; margin: 8px 0 4px; }
+.ch-scrim .ch-modal .ch-modal__body button.ch-more { min-height: var(--tap); border-radius: 0; font: 20px var(--f); }
+.ch-toast { border: 3px solid #98D8AA; border-radius: 0; box-shadow: 3px 3px 0 #000000; }
+.ch-item { border-radius: 0; }
+
+/* ---- Player name plates ---- */
+.fr-player, .ch-player, .cs-player, .cm-player, .tk-player { border-radius: 0 !important; box-shadow: 3px 3px 0 #000000 !important; }
+
+/* ---- Four in a Row: board in the site's blue, discs orange and gold ---- */
+:root:root:root { --fr-frame: #4A90D9; --fr-rim: #2f6cb0; --fr-back: #111111; --fr-a: #ff6b4a; --fr-a-lt: #ffb3a1; --fr-b: #FFD700; --fr-b-lt: #fff0a3; --fr-ink: #ffffff; }
+
+/* ---- Bowling: each score card names its player on a line of its own ---- */
+.bw-card { grid-template-columns: repeat(10, minmax(0, 1fr)) !important; border-radius: 0 !important; }
+.bw-card__who { grid-column: 1 / -1; flex-direction: row !important; gap: 8px !important; border-right: 0 !important; border-bottom: 1px solid var(--c-line); }
+.bw-card__who span, .bw-f__r, .bw-f__t { font-size: 18px !important; }
+
+/* ---- Chess: the list of moves is left out so the board gets the room ---- */
+.cs-moves { display: none; }
+.cs-coord { font-size: 14px !important; }
+
+/* ---- Tanks: weapon buttons keep to one line each ---- */
+.tk-arms { align-items: center; }
+.tk-arm { min-width: 0; white-space: nowrap; }
+.tk-arm:has(small) { flex-direction: column; justify-content: center; gap: 0; }
+.tk-arm small { line-height: 1.1; }
+.tk-steps { align-items: center; }
+.tk-moves i { font-style: normal; }
+.tk-steps .tk-arm { min-width: var(--tap); justify-content: center; }
+.tk-status { min-height: 2.4em !important; line-height: 1.2 !important; }
+.bd-btn, .tk-arm, .bw-top .ch-tap, .pn-moderow { min-height: var(--tap) !important; }
+
+/* ---- Piano: its buttons wrap instead of running off the side ---- */
+.pn-wrap > .pn-head { display: flex !important; width: 100%; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.pn-head > .pn-bar { flex-wrap: wrap !important; max-width: 100% !important; justify-content: center; }
+.pn-chord small { font-size: 16px !important; }
+
+/* ---- Side panels never stretch their parts ---- */
+.ch-split > .ch-side > * { flex: none; }
+
+/* ---- Upright (phone held tall): board on top, its controls under it ---- */
+.ch-split .ch-above { order: 1; }
+@container game (max-aspect-ratio: 5 / 4) {
+  .cs-wrap .cs-player.ch-above { order: -1; }
+  .mgf-wrap > .ch-fit { margin-inline: 0 !important; max-height: calc(100cqw / var(--fit-ar)) !important; }
+}
+
+/* ---- Sideways (laptop, tablet, phone on its side): the game's buttons stand in a column at the right,
+        and each game's panel sits beside its board ---- */
+@container game (min-aspect-ratio: 5 / 4) { .ch-split .ch-above { order: 0; } }
+@media (min-aspect-ratio: 5 / 4) {
+  .ch-gameroot:not([data-game="bricktumble"]) { flex-direction: row; }
+  .ch-gameroot:not([data-game="bricktumble"]) > .ek-controls { flex-direction: column; flex-wrap: nowrap; width: calc(var(--tap) + 20px); padding: 8px 6px; border-top: 0; border-left: 4px solid #2d2d2d; }
+  .ch-split > .ch-side { width: clamp(210px, 28cqw, 320px); }
+  .ch-split > .ch-fit { width: min(100cqh * var(--fit-ar, 1), 100cqw - clamp(210px, 28cqw, 320px) - 12px); }
+  /* Tanks carries the most buttons: a wider panel */
+  .tk-wrap > .ch-side { width: clamp(250px, 32cqw, 360px) !important; }
+  .tk-wrap > .ch-fit { width: min(100cqh * var(--fit-ar, 1), 100cqw - clamp(250px, 32cqw, 360px) - 12px) !important; }
+  .tk-wrap:has(.tk-pad:not(:empty)) > .ch-side { width: clamp(300px, 40cqw, 464px) !important; }
+  .tk-wrap:has(.tk-pad:not(:empty)) > .ch-fit { width: min(100cqh * var(--fit-ar, 1), 100cqw - clamp(300px, 40cqw, 464px) - 12px) !important; }
+  .tk-arm { padding: 0 6px !important; }
+  .tk-moves { order: 1; }
+  .tk-moves i { display: none; }
+  .tk-steps .tk-arm:last-child { order: 2; }
+  /* Chess: board as tall as the frame */
+  .cs-wrap > .ch-fit { width: min(100cqh, 100cqw - clamp(210px, 28cqw, 320px) - 12px) !important; }
+  .cs-player:has(.cs-pz-dots) { flex-wrap: wrap; }
+  .cs-player:has(.cs-pz-dots) .cs-player__name { flex: 1 0 auto; }
+  /* Carrom and Four in a Row: the two name plates stack */
+  .cm-players, .fr-players { flex-direction: column; }
+  .cm-player, .fr-player { flex: none !important; width: 100%; box-sizing: border-box; }
+  .cm-player:last-child { flex-direction: row !important; }
+  .cm-player:last-child .cm-player__name { text-align: start !important; }
+  /* Piano: keys take the lower part, buttons stay above */
+  .pn-wrap { justify-content: flex-end !important; }
+  .pn-wrap > .pn-head { order: -2; }
+  .pn-wrap > .pn-ovrow, .pn-wrap > .pn-ovrow > .pn-ov { order: -1; }
+}
+
+/* ---- A phone on its side is very short: smaller words so every control stays in view ---- */
+@media (max-height: 340px) {
+  html:root:root { --fs-xs: 16px; --fs-sm: 18px; --fs-md: 20px; --fs-lg: 22px; --fs-xl: 26px; --tap: 40px; }
+  .ch-gameroot p, .ch-gameroot span, .ch-gameroot small, .ch-badge { font-size: max(16px, 1em); }
+}
+
+/* ---- Jigsaw on a narrow phone: the loose pieces are drawn smaller so all twelve are in view under the picture ---- */
+@container game (max-width: 520px) {
+  .jg-wrap:not(.jg-wrap--side) .jg-slot { zoom: .6; }
+}
+
+/* ---- A phone on its side, Chess and Tanks: the panel takes all the width the board leaves, so its buttons fit ---- */
+@media (max-height: 400px) and (min-aspect-ratio: 5 / 4) {
+  .ch-split { gap: 6px; }
+  .ch-split > .ch-side { gap: 4px !important; }
+  .cs-wrap > .ch-side { width: calc(100cqw - 100cqh - 10px) !important; }
+  .cs-wrap > .ch-side .ch-seg, .cs-wrap > .ch-side .ch-row { gap: 4px; }
+  .tk-wrap > .ch-fit { width: min(100cqh * var(--fit-ar, 1), 52cqw) !important; }
+  .tk-wrap > .ch-side { width: 46cqw !important; }
+  .tk-status { min-height: 0 !important; }
+}
+
+/* ---- Moto Rush: the hint may run to two lines; on a wide frame the road and its panel sit in the middle ---- */
+.mr-status { white-space: normal !important; }
+@media (min-aspect-ratio: 5 / 4) {
+  .mr-wrap { justify-content: center !important; }
+  .mr-wrap > .ch-side { width: clamp(240px, 30cqw, 340px) !important; }
+}
