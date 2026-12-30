@@ -1,51 +1,17 @@
-const productionOrigins = ['https://bohdi.palaniuk.net', 'https://bohdis-world.vercel.app'];
-
-export function gameOrigins({ vercel = false, vercelUrl, vercelBranchUrl } = {}) {
-  return [...new Set([
-    ...productionOrigins,
-    ...(vercelUrl ? [`https://${vercelUrl}`] : []),
-    ...(vercelBranchUrl ? [`https://${vercelBranchUrl}`] : []),
-    ...(!vercel ? ['http://localhost:*', 'http://127.0.0.1:*'] : []),
-  ])];
-}
-
-/** @param {{ vercel?: boolean, vercelUrl?: string, vercelBranchUrl?: string }} options */
-export function gameShelfHeaders({ vercel = false, vercelUrl, vercelBranchUrl } = {}) {
-  const origins = gameOrigins({ vercel, vercelUrl, vercelBranchUrl });
-  const originList = origins.join(' ');
-  const csp = [
-    'sandbox allow-scripts',
-    "default-src 'none'",
-    `script-src 'unsafe-inline' 'self' ${originList}`,
-    `style-src 'unsafe-inline' 'self' ${originList} https://fonts.googleapis.com`,
-    `img-src 'self' ${originList} data: blob:`,
-    `font-src 'self' ${originList} data: https://fonts.gstatic.com`,
-    `media-src 'self' ${originList} data: blob:`,
-    "connect-src 'none'",
-    "frame-src 'none'",
-    "child-src 'none'",
-    "worker-src 'none'",
-    "form-action 'none'",
-    "object-src 'none'",
-    "base-uri 'none'",
-    `frame-ancestors 'self' ${originList}`,
-  ].join('; ');
-
+/**
+ * The packed games are read by the games page and joined into a closed frame there; nobody needs to open one directly.
+ * Opened by itself such a file is only text: no script in it runs and it reaches no address.
+ */
+export function gameShelfHeaders() {
   return [
     {
-      source: '/games-shelf/:path*',
+      source: '/games-shelf/play/:file*',
       headers: [
-        { key: 'Access-Control-Allow-Origin', value: '*' },
+        { key: 'Content-Security-Policy', value: "sandbox; default-src 'none'; frame-ancestors 'none'" },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
-      ],
-    },
-    {
-      source: '/games-shelf/games/:key/index.html',
-      headers: [
-        { key: 'Content-Security-Policy', value: csp },
-        { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'Referrer-Policy', value: 'no-referrer' },
         { key: 'X-Robots-Tag', value: 'noindex' },
+        // the address carries a mark of the content (?v=…), so a copy never goes stale
+        { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
       ],
     },
   ];

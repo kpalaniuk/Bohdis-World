@@ -502,3 +502,12 @@ The bundled LICENSE is the same as the repository's root LICENSE at that revisio
 - Chogan.ui.fly, shake and burst: no overlay animation or persistent state.
 - Chogan.audio.pianoFx and pianoPedal: keep the source's controls callable without external audio processing.
 - The context's save, loadSave and clearSave: no unfinished-board data is stored, because the source save shapes include forbidden totals and elapsed time.
+
+## Changed again for Bohdi's World
+
+The files above are kept as they are in vendor/games-shelf of this site's repository. The site serves them packed, with these additions of its own. The rules of every game are the source's.
+
+- Packing: white space and comments are taken out, and each game is one file. Notices are kept. The message each game sent to the page around it at a touch is left out.
+- Look: this site's colours and lettering (scripts/games-shelf/site-theme.css).
+- Drawing: Mini-Golf, Four in a Row, Bowling, Carrom, Tanks and Block Drop call this site's own drawing for their boards and pieces (scripts/games-shelf/hooks.mjs and kit/art.mjs).
+- Effects: the empty calls for sound, flying pieces, shakes and bursts are filled in by this site (scripts/games-shelf/kit), and a two-player game counts the games won while it stays open.

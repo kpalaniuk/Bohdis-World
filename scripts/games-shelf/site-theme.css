@@ -1,8 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap");
-
 /* Bohdi's World look for the games shelf: 8-bit, dark, square corners, hard shadows.
-   The game pages link this file last, so it wins over each game's own colours.
-   Edit this file, then run `npm run games:sync` to publish it next to the games. */
+   It is packed after each game's own styles, so it wins over them.
+   Edit this file, then run `npm run games:build`. */
 
 /* ---- Colours, sizes and corners every game reads ---- */
 html:root:root {
@@ -159,3 +157,41 @@ html:root body { background: #1a1a1a; font-family: var(--f); font-size: 20px; li
   .mr-wrap { justify-content: center !important; }
   .mr-wrap > .ch-side { width: clamp(240px, 30cqw, 340px) !important; }
 }
+
+/* ---- The place behind the board: the game's own pixel scene, dimmed so the board stays the brightest thing ---- */
+.ch-gamemain.kit-place { position: relative; isolation: isolate; }
+.ch-gamemain.kit-place::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(17, 17, 17, .5), rgba(17, 17, 17, .62)), var(--place) center / cover; image-rendering: pixelated; }
+.fr-status, .ch-hint, [class$="-status"], [class$="__hint"], [class$="-hint"] { text-shadow: 2px 2px 0 #000000; }
+
+/* ---- Effects ---- */
+.kit-sheet { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 900; }
+.kit-banner { position: fixed; left: 0; right: 0; top: 30%; z-index: 901; pointer-events: none; text-align: center; font: clamp(20px, 7vmin, 52px)/1.3 "Press Start 2P", monospace; text-shadow: 0 .09em 0 #000, .09em 0 0 #000, -.09em 0 0 #000, 0 -.09em 0 #000, .16em .2em 0 #000; animation: kit-banner 1.25s steps(24) both; }
+@keyframes kit-banner { 0% { transform: scale(.2) rotate(-8deg); opacity: 0; } 14% { transform: scale(1.18) rotate(2deg); opacity: 1; } 24%, 74% { transform: none; opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+.ch-modal { animation: kit-modal .22s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes kit-modal { from { transform: scale(.8) translateY(14px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kit-banner, .ch-modal { animation: none; } }
+
+/* ---- Brick Tumble: bevelled bricks, a steel paddle and a shiny ball over the night sky ---- */
+.bt-board { background: linear-gradient(rgba(120, 170, 255, .05) 2px, transparent 2px) 0 0 / 32px 32px, linear-gradient(90deg, rgba(120, 170, 255, .05) 2px, transparent 2px) 0 0 / 32px 32px, linear-gradient(#0a0e24, #14235a) !important; box-shadow: 0 0 0 4px #4A90D9, 0 0 0 8px #14284a; }
+.bt-bricks > div { box-shadow: inset 0 4px 0 rgba(255, 255, 255, .42), inset 4px 0 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .38), inset -4px 0 0 rgba(0, 0, 0, .2), 0 0 0 1px #05070f; }
+.bt-ball { background: radial-gradient(circle at 34% 30%, #ffffff 0 22%, #cfe6ff 45%, #6d9fdc 100%) !important; box-shadow: 0 0 12px 2px rgba(150, 200, 255, .55); }
+.bt-paddle { background: linear-gradient(#ffc2b0 0 22%, #ff6b4a 22% 70%, #a83418 70%) !important; border-radius: 6px !important; box-shadow: 0 0 0 2px #05070f, 0 4px 14px rgba(255, 107, 74, .45); }
+.bt-drop { box-shadow: 0 0 0 2px #05070f, 0 0 14px 3px rgba(255, 215, 0, .6); }
+.bt-line { background: rgba(255, 107, 74, .5) !important; }
+
+/* ---- Chess: walnut and maple, a carved frame, pieces that stand on the board ---- */
+.cs-board { --cs-light: #f0dcb8; --cs-dark: #a9744a; box-shadow: 0 0 0 4px #5b3018, 0 0 0 6px #d9a75a, 0 0 0 9px #2c180c, 8px 12px 0 6px rgba(0, 0, 0, .4); }
+.cs-sq { background-image: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 45%, rgba(60, 25, 0, .12)); }
+.cs-sq--d { background-image: repeating-linear-gradient(94deg, rgba(60, 25, 0, .13) 0 2px, rgba(255, 220, 170, .06) 2px 7px); }
+.cs-sq svg { filter: drop-shadow(1px 3px 1px rgba(30, 10, 0, .55)); }
+
+/* ---- Jigsaw: a felt tray with a wooden rim, and a mat that shows where the picture goes ---- */
+.jg-wrap .jg-tray { background: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1.6px) 0 0 / 6px 6px, linear-gradient(#1f5f55, #174a43) !important; box-shadow: inset 0 0 0 3px #8a5a34, inset 0 0 0 5px #2c180c, 4px 6px 0 rgba(0, 0, 0, .45) !important; }
+.jg-frame { background-color: #f0e2c2 !important; border: 0; box-shadow: 0 0 0 6px #8a5a34, 0 0 0 9px #2c180c, 5px 8px 0 9px rgba(0, 0, 0, .4) !important; }
+.jg-slot { filter: drop-shadow(1px 3px 1px rgba(0, 0, 0, .55)); }
+
+/* ---- Tanks: the whole name fits ---- */
+.tk-player { padding: 6px !important; gap: 6px !important; }
+.tk-player__name { flex: 1 0 auto !important; font-size: 18px !important; }
+.tk-player__shots { font-size: 16px !important; }
+@media (max-height: 400px) and (min-aspect-ratio: 5 / 4) { .jg-wrap--side .jg-slot { zoom: .78; } }

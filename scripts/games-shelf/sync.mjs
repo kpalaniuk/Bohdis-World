@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { site, defaultSource } from './paths.mjs';
+import { build } from './build.mjs';
 
 const args = process.argv.slice(2);
 const source = resolve(args.find((arg) => !arg.startsWith('--')) || defaultSource);
@@ -92,29 +93,30 @@ try {
   ];
   checkSafety(temp, sourceFiles);
 
-  const publicRoot = join(site, 'public/games-shelf');
-  rmSync(publicRoot, { recursive: true, force: true });
-  mkdirSync(publicRoot, { recursive: true });
+  // The untouched originals. What the site serves is packed from them by build.mjs.
+  const vendorRoot = join(site, 'vendor/games-shelf');
+  rmSync(vendorRoot, { recursive: true, force: true });
+  mkdirSync(vendorRoot, { recursive: true });
   for (const file of upstreamFiles) {
-    const destination = join(publicRoot, file);
+    const destination = join(vendorRoot, file);
     mkdirSync(dirname(destination), { recursive: true });
     writeFileSync(destination, readSourceFile(temp, file));
   }
-  for (const game of copiedGames) cpSync(join(sourceRoot, 'games', game.key), join(publicRoot, 'games', game.key), { recursive: true });
-  mkdirSync(join(publicRoot, 'lib'), { recursive: true });
-  writeFileSync(join(publicRoot, 'lib/ek-theme.css'), `/* This site's own look; generated from scripts/games-shelf/site-theme.css. */\n${readFileSync(join(site, 'scripts/games-shelf/site-theme.css'), 'utf8')}`);
+  for (const game of copiedGames) cpSync(join(sourceRoot, 'games', game.key), join(vendorRoot, 'games', game.key), { recursive: true });
 
   const listPath = join(site, 'src/lib/gamesShelf/list.json');
   mkdirSync(dirname(listPath), { recursive: true });
   writeFileSync(listPath, `${JSON.stringify(copiedGames, null, 2)}\n`);
 
-  const manifestFiles = walk(publicRoot).map((file) => {
-    const rel = relative(publicRoot, file).split('\\').join('/');
-    return { path: rel, sha256: createHash('sha256').update(readFileSync(file)).digest('hex'), kind: rel === 'lib/ek-theme.css' ? 'site' : 'upstream' };
+  const manifestFiles = walk(vendorRoot).map((file) => {
+    const rel = relative(vendorRoot, file).split('\\').join('/');
+    return { path: rel, sha256: createHash('sha256').update(readFileSync(file)).digest('hex') };
   }).sort((a, b) => a.path.localeCompare(b.path));
   const version = readFileSync(join(sourceRoot, 'version.js'), 'utf8').match(/APP_VERSION\s*=\s*['"]([^'"]+)/)?.[1] || 'unknown';
   writeFileSync(join(site, 'scripts/games-shelf/manifest.json'), `${JSON.stringify({ sourceRef: ref, sourceCommit: commit, choganRevision: version, date: new Date().toISOString().slice(0, 10), files: manifestFiles }, null, 2)}\n`);
   console.log(`games:sync: copied ${copiedGames.length} games and ${manifestFiles.length} files from ${ref} (${commit.slice(0, 7)})`);
+  const { missed } = build();
+  for (const line of missed) console.warn(`games:sync: art line not found, the game keeps its plain drawing there: ${line}`);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

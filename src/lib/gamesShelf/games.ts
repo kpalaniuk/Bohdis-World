@@ -25,9 +25,4 @@ export const games: GameEntry[] = list.map((game) => ({
 
 export const gameByKey = new Map(games.map((game) => [game.key, game]));
 
-export function gameFileSrc(key: string, players?: '1' | '2') {
-  if (!gameByKey.has(key)) throw new Error(`Unknown game: ${key}`);
-  return `/games-shelf/games/${key}/index.html${players ? `?players=${players}` : ''}`;
-}
-
 export const CREDITS = 'These games are adapted from Chogan (https://github.com/choganhq/chogan), © 2026 Chogan (choganhq), used under the MIT License. Chess puzzles come from the Lichess puzzle database (CC0). Brick Tumble was written for this collection. Each game runs by itself in a closed frame: it keeps no scores, sends nothing anywhere and needs no account.';

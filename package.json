@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "pixel-clock:sync": "node scripts/pixel-clock/sync.mjs",
     "games:sync": "node scripts/games-shelf/sync.mjs",
+    "games:build": "node scripts/games-shelf/build.mjs",
     "pixel-clock:fake-bridge": "node scripts/pixel-clock/fake-bridge.mjs",
     "pixel-clock:e2e-real": "node scripts/pixel-clock/e2e-real.mjs",
     "pixel-clock:setup": "node scripts/pixel-clock/clock-setup.mjs"
@@ -35,6 +36,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
     "tailwindcss": "^4",

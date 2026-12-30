@@ -26,8 +26,30 @@ test('the games shelf opens Four in a Row in a closed frame', async ({ page }) =
   await expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
   const gameFrame = page.frameLocator('iframe[title="Four in a Row"]');
   await expect(gameFrame.locator('.ch-gameroot canvas')).toBeVisible();
-  await gameFrame.locator('canvas').click({ position: { x: 20, y: 20 } });
+  await gameFrame.locator('.ch-gameroot canvas').click({ position: { x: 20, y: 20 } });
   await page.getByRole('button', { name: '1 player', exact: true }).click();
-  await expect(frame).toHaveAttribute('src', /players=1/);
+  await expect(frame).toHaveAttribute('srcdoc', /players=1/);
+  await expect(gameFrame.locator('.ch-gameroot canvas')).toBeVisible();
+  const sound = page.getByRole('button', { name: 'Sound' });
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
+});
+
+test('a game brought here by the shelf opens with no network at all', async ({ page, context }) => {
+  await enterSite(page);
+  await page.goto('/games');
+  const card = page.getByRole('link', { name: /Mini-Golf/ });
+  await card.hover();
+  await page.waitForLoadState('networkidle');
+  const asked: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('/games-shelf/')) asked.push(request.url()); });
+  await card.click();
+  await expect(page.frameLocator('iframe[title="Mini-Golf"]').locator('.ch-gameroot canvas')).toBeVisible();
+  expect(asked).toEqual([]);
+  // nothing in the frame may reach out, not even to this site
+  const blocked = await page.frames()[1].evaluate(() => fetch('/api/auth/me').then(() => 'reached', () => 'blocked'));
+  expect(blocked).toBe('blocked');
+  await context.close();
 });
