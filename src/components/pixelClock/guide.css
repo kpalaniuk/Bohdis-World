@@ -1,0 +1,156 @@
+/* THE GUIDE (/pixel-clock/guide). Everything here needs [data-guide] on the page, so no other page changes. */
+
+/* The site's <main> is a scroll box, which switches position: sticky off. Not on this page. */
+main:has([data-guide]) {
+  overflow: visible;
+}
+
+/* Printing: black on white, the index first, then every section. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html:has([data-guide]),
+  body:has([data-guide]) {
+    background: #fff !important;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* The game in the background, the site's menus and everything you can only tap. */
+  body:has([data-guide]) :is(canvas, nav:not([data-guide] nav), [data-toolbar]) {
+    display: none !important;
+  }
+
+  body:has([data-guide]) main,
+  body:has([data-guide]) main div:has([data-guide]) {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  body:has([data-guide]) main * {
+    color: #000 !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  [data-guide] {
+    display: block !important;
+    font-size: 12pt;
+  }
+
+  [data-guide] section,
+  [data-guide] [data-print-index],
+  [data-guide] [data-tips],
+  [data-guide] [data-quick] li,
+  [data-guide] tr {
+    background: #fff !important;
+    border-color: #999 !important;
+  }
+
+  [data-guide] section {
+    border: 0 !important;
+    border-top: 2pt solid #000 !important;
+    padding: 10pt 0 !important;
+    margin: 0 !important;
+  }
+
+  [data-guide] [data-print-index] {
+    display: block !important;
+    border: 2pt solid #000 !important;
+    padding: 10pt !important;
+    margin-bottom: 14pt !important;
+  }
+
+  [data-guide] [data-print-index] a {
+    min-height: 0;
+    padding: 2pt 0;
+    border: 0;
+  }
+
+  [data-guide] [data-print-index] ol,
+  [data-guide] [data-quick] {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+
+  [data-guide] [data-pictures] > div {
+    grid-template-columns: repeat(6, 1fr) !important;
+  }
+
+  [data-guide] [data-keycap] {
+    background: #fff !important;
+    border: 1pt solid #000 !important;
+    font-size: 6.5pt;
+    height: 16pt;
+    min-width: 16pt;
+    padding: 0 3pt;
+  }
+
+  /* Small and in two columns: a booklet, not a phone book. */
+  [data-guide] section :is(p, td, th, li, figcaption) {
+    font-size: 11pt !important;
+    line-height: 1.15 !important;
+  }
+
+  [data-guide] section figcaption {
+    font-size: 9pt !important;
+  }
+
+  [data-guide] :is(td, th) {
+    padding-top: 2pt !important;
+    padding-bottom: 2pt !important;
+  }
+
+  [data-guide] [data-groups] {
+    columns: 2;
+    column-gap: 18pt;
+    margin-top: 6pt !important;
+  }
+
+  [data-guide] [data-group] {
+    break-inside: avoid;
+    margin: 0 0 9pt !important;
+  }
+
+  [data-guide] [data-group] caption {
+    font-size: 7pt;
+    padding-bottom: 2pt;
+  }
+
+  [data-guide] [data-how] {
+    flex-basis: auto;
+    font-size: 6pt;
+  }
+
+  [data-guide] [data-quick] li {
+    padding: 4pt !important;
+    gap: 4pt;
+  }
+
+  [data-guide] [data-pictures],
+  [data-guide] [data-tips] {
+    margin: 6pt 0 !important;
+    padding: 0 6pt;
+  }
+
+  [data-guide] img {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    border-width: 1pt;
+  }
+
+  [data-guide] h2,
+  [data-guide] caption {
+    break-after: avoid;
+  }
+
+  [data-guide] tr,
+  [data-guide] figure,
+  [data-guide] [data-quick],
+  [data-guide] [data-tips] li {
+    break-inside: avoid;
+  }
+}

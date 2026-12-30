@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Hammer, Gamepad2, Code2, Trophy, Wrench } from 'lucide-react';
+import { BookOpen, Hammer, Gamepad2, Code2, Trophy, Wrench } from 'lucide-react';
 import { PageTitle } from '@/components/pixelClock/PixelClockNav';
 import { ALL_ITEM_IDS } from '@/lib/pixelClock/book';
 import { rankFor, totalXp, XP_MAX } from '@/lib/pixelClock/missions';
@@ -10,6 +10,7 @@ import { usePixelProgress } from '@/lib/pixelClock/useProgress';
 const CARDS = [
   { href: '/pixel-clock/build', icon: Hammer, title: 'BUILD TRACKER', text: 'Print it, solder it, build it, code it. Tick every step.', color: '#E0A800' },
   { href: '/pixel-clock/play', icon: Gamepad2, title: 'PLAY PIXELOS', text: 'The real clock software, running right here. Math Race with Dad!', color: '#7B3FBF' },
+  { href: '/pixel-clock/guide', icon: BookOpen, title: 'THE GUIDE', text: 'Which button does what? Every app, every button. You can print it too.', color: '#4A90D9' },
   { href: '/pixel-clock/make', icon: Code2, title: 'MAKE YOUR OWN APP', text: 'Write Python, press RUN, play it on the screen.', color: '#00852B' },
   { href: '/pixel-clock/xp', icon: Trophy, title: 'XP & RANK', text: 'Log your PIXEL LAB missions and level up.', color: '#0055BF' },
   { href: '/pixel-clock/fix-it', icon: Wrench, title: 'FIX IT', text: 'Something not working? Check things in order, like an engineer.', color: '#888' },

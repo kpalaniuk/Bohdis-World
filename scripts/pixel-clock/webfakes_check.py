@@ -6,6 +6,7 @@ Boots the real firmware from public/pixelos/firmware through public/pixelos/webf
 opens every app, presses buttons and checks the 64x64 picture changes and nothing crashes.
 Exit code 0 = all good. Used by src/lib/pixelClock/webfakes.test.ts.
 """
+import array
 import calendar
 import json
 import os
@@ -21,6 +22,7 @@ work = tempfile.mkdtemp(prefix="pixelos-")
 firmware = os.path.join(work, "firmware")
 shutil.copytree(os.path.join(PUBLIC, "firmware"), firmware)
 sys.path.insert(0, PUBLIC)
+sys.dont_write_bytecode = True       # no __pycache__ in public/
 import webfakes  # noqa: E402
 
 results = []
@@ -33,13 +35,18 @@ def check(name, ok, detail=""):
 UTC = calendar.timegm((2026, 12, 25, 18, 30, 0, 0, 0, 0))   # 10:30 am Pacific
 clock = [UTC]
 saves = []
+pictures = []
+heard = []
 
 
-def frames(n, p1=(), p2=(), arcade=()):
+def frames(n, p1=(), p2=(), arcade=(), pad2=True):
     out = None
     for _ in range(n):
         clock[0] += 1 / 30
-        out = webfakes.tick(clock[0], p1=p1, p2=p2, arcade=arcade)
+        out = webfakes.tick(clock[0], p1=p1, p2=p2, arcade=arcade, pad2=pad2)
+        heard.extend(out[3])
+        if out[6] is not None:
+            pictures.append(dict(out[6]))
         if out[4] is not None:
             saves.append(out[4])
     return out
@@ -52,26 +59,33 @@ def tap(button, pad=1):
 
 o = webfakes.boot(firmware, utc=UTC, tz_offset_s=-8 * 3600)
 check("boots into the clock", o.cur == "clock", o.cur)
-pixels, palette, leds, audio, nvm, cur = frames(5)
+pixels, palette, leds, audio, nvm, cur, _ = frames(5)
 check("clock draws something", any(pixels), "")
 check("clock shows real time (10:30)", o.ctx.t.tm_hour == 10 and o.ctx.t.tm_min == 30, str(o.ctx.t[:6]))
 names = [a[0] for a in webfakes.apps()]
-for app in ("clock", "math_climb", "math_race", "snake", "penalty", "paint"):
+for app in ("clock", "math_climb", "math_race", "snake", "penalty", "paint", "synth", "settings"):
     check("menu lists " + app, app in names, ",".join(names))
 
 before = frames(1)[0]
-tap("A")
-check("A opens the menu", o.cur == "menu", o.cur)
+tap("B")
+check("B opens the menu", o.cur == "menu", o.cur)
+tap("Y")
+check("Y goes back to the clock", o.cur == "clock", o.cur)
+frames(3, arcade=("B2",))
+frames(20)
+check("big button 2 opens the menu", o.cur == "menu", o.cur)
 tap("RIGHT")
 after = frames(1)[0]
 check("RIGHT changes the menu picture", before != after)
 
 for app, presses in (
-    ("math_climb", ["A", "A", "X", "Y", "B"]),
+    ("math_climb", ["B", "X", "Y", "B"]),
     ("math_race", ["DOWN", "START", "X", "Y"]),
-    ("snake", ["A", "UP", "LEFT", "DOWN"]),
-    ("penalty", ["A", "A", "LEFT", "A"]),
-    ("paint", ["RIGHT", "A", "DOWN", "A", "R"]),
+    ("snake", ["B", "UP", "LEFT", "DOWN"]),
+    ("penalty", ["B", "B", "LEFT", "B"]),
+    ("paint", ["RIGHT", "A", "DOWN", "A", "R", "B", "Y", "X"]),
+    ("synth", ["Y", "B", "A", "X", "RIGHT"]),
+    ("settings", ["DOWN", "A", "UP"]),
     ("clock", []),
 ):
     webfakes.launch(app)
@@ -86,28 +100,69 @@ for app, presses in (
 # Two players: P2 presses reach the game separately from P1.
 webfakes.launch("snake")
 frames(3)
-check("P2 pad is wired", webfakes.W.pads[1] == set() and o.inputs.p2 is not None)
+check("P2 pad is wired", o.ctx.connected(2))
+frames(60, pad2=False)
+check("1 PLAYER unplugs pad 2", not o.ctx.connected(2) and o.ctx.connected(1))
+frames(90)
+check("2 PLAYERS plugs it in again", o.ctx.connected(2))
+
+# START pauses, SELECT twice leaves.
+tap("B")
+frames(30)
+tap("START")
+check("START pauses", o.cur == "snake" and o.panel is not None, o.cur)
+tap("START")
+check("START again plays on", o.panel is None)
+tap("SELECT")
+tap("SELECT")
+check("SELECT twice = menu", o.cur == "menu", o.cur)
 
 # Sound: menu moves beep through the fake speaker.
 webfakes.launch("menu")
 frames(2)
 webfakes.W.audio_cmds[:] = []
 frames(3, p1=("RIGHT",))
-_, _, _, audio, _, _ = frames(2)
-check("a beep reaches the page", True)  # audio is returned per frame; collect over the press below
-sounds = []
+del heard[:]
 for _ in range(6):
-    sounds += frames(1, p1=("LEFT",))[3]
-    sounds += frames(2)[3]
-check("menu beeps (WebAudio commands)", any(cmd[0] == "play" and cmd[1] > 50 for cmd in sounds), repr(sounds[:3]))
+    frames(1, p1=("LEFT",))
+    frames(2)
 
-# Paint saves into nvm -> the page gets the bytes to keep.
+
+def voices(cmds):
+    """[(Hz, gain)] of every voice in the "synth" commands."""
+    out = []
+    for cmd in cmds:
+        if cmd[0] == "synth":
+            nums, i = array.array("f", cmd[2]), 0
+            while i < len(nums):
+                n = int(nums[i])
+                out += [(nums[i + 1 + 11 * v + 5], nums[i + 1 + 11 * v + 6]) for v in range(n)]
+                i += 1 + 11 * n
+    return out
+
+
+check("menu sounds (synth steps for the page)", any(hz > 50 and gain > 0.05 for hz, gain in voices(heard)), repr(heard[:2])[:200])
+
+# SYNTH plays notes: hold Y = middle C.
+webfakes.launch("synth")
+frames(5)
+del heard[:]
+frames(10, p1=("Y",))
+check("synth: Y plays C4", any(abs(hz - 261.6) < 8 and gain > 0.05 for hz, gain in voices(heard)), repr(voices(heard)[:3]))
+held_steps = sum(1 for hz, gain in voices(heard) if abs(hz - 261.6) < 8 and gain > 0.01)      # (172 steps make a second)
+check("synth: about 0.33 s of sound for 10 frames", 50 < held_steps < 75, str(held_steps))
+
+# Paint: the picture file goes to the page, and comes back after a reload.
 webfakes.launch("paint")
 frames(2)
-del saves[:]
-frames(3, p1=("X",))
-frames(5)
-check("paint save hands nvm bytes back", saves and saves[-1][:4] == b"PXOS")
+del pictures[:]
+for b in ("A", "RIGHT", "A"):
+    tap(b)
+tap("SELECT")
+tap("SELECT")
+frames(30)
+check("paint hands its picture to the page", pictures and "/paint/1.bin" in pictures[-1] and pictures[-1]["/paint/1.bin"][:4] == b"PXP1",
+      repr([list(p) for p in pictures]))
 
 # Make your own app: the template, renamed, loads and runs.
 with open(os.path.join(firmware, "apps", "_my_app.py")) as f:
@@ -126,6 +181,7 @@ webfakes.install_app("my_app", template.replace("def draw(self, ctx):", "def dra
 webfakes.launch("my_app")
 frames(3)
 check("a crashing app shows the error screen", o.cur == "error", o.cur)
+frames(30)
 tap("A")
 check("any button leaves the error screen", o.cur == "menu", o.cur)
 
@@ -135,8 +191,13 @@ check("edited app name shows in the menu", ["my_app", "STAR 2"] in webfakes.apps
 
 # Settings and high scores survive a reboot through the nvm bytes.
 nvm = bytes(webfakes.W.nvm)
-o = webfakes.boot(firmware, utc=UTC, tz_offset_s=-8 * 3600, nvm=nvm)
+o = webfakes.boot(firmware, utc=UTC, tz_offset_s=-8 * 3600, nvm=nvm,
+                  files=pictures[-1] if pictures else None)
 check("store survives reboot", o.store.where == "nvm", o.store.where)
+
+from pixelos import paintbg  # noqa: E402
+px = paintbg.load(o.store, 1)
+check("the picture survives a reload", px is not None and any(px))
 
 shutil.rmtree(work, ignore_errors=True)
 failed = [r for r in results if not r[1]]

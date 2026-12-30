@@ -7,6 +7,7 @@ export const PYODIDE_VERSION = '0.29.3';
 const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const FIRMWARE_DIR = '/pixel/firmware';
 const NVM_KEY = 'pixelos-nvm-v1';
+const FILES_KEY = 'pixelos-paint-v1';
 
 export const BUTTONS = ['UP', 'DOWN', 'LEFT', 'RIGHT', 'A', 'B', 'X', 'Y', 'L', 'R', 'START', 'SELECT'] as const;
 export type PadButton = (typeof BUTTONS)[number];
@@ -23,6 +24,8 @@ export interface HeldButtons {
   p1: Set<PadButton>;
   p2: Set<PadButton>;
   arcade: Set<ArcadeButton>;
+  /** Is a second controller plugged in? */
+  pad2: boolean;
 }
 
 interface PyProxyLike {
@@ -105,9 +108,33 @@ function writeNvm(bytes: Uint8Array) {
   }
 }
 
-/** Square-wave beeps like the clock's speaker. Must be resumed from a tap or key press. */
+/** The Pixel Paint pictures: { "/paint/1.bin": base64 }. */
+function readFiles(): Array<[string, number[]]> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FILES_KEY) || '{}') as Record<string, string>;
+    return Object.entries(saved).map(([name, raw]) => [name, Array.from(atob(raw), (c) => c.charCodeAt(0))]);
+  } catch {
+    return [];
+  }
+}
+
+function writeFiles(files: Array<[string, Uint8Array]>) {
+  try {
+    const saved = Object.fromEntries(files.map(([name, bytes]) => [name, btoa(String.fromCharCode(...bytes))]));
+    localStorage.setItem(FILES_KEY, JSON.stringify(saved));
+  } catch {
+    // Same as writeNvm.
+  }
+}
+
+type AudioCommand = ['play' | 'stop', number, number] | ['wave' | 'synth', number, Uint8Array];
+
+/** The clock's speaker: synthio through synth-worklet.js, and the old square-wave beeps when that can't run.
+ *  Must be resumed from a tap or key press. */
 export class Beeper {
   private context: AudioContext | null = null;
+  private synth: AudioWorkletNode | null = null;
+  private waves = new Map<number, Int16Array>();
   private osc: OscillatorNode | null = null;
   private gain: GainNode | null = null;
   muted = false;
@@ -116,8 +143,40 @@ export class Beeper {
     if (typeof window === 'undefined') return;
     const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
-    this.context ??= new Ctor();
+    if (!this.context) {
+      this.context = new Ctor();
+      void this.loadSynth(this.context);
+    }
     if (this.context.state === 'suspended') void this.context.resume();
+  }
+
+  private async loadSynth(context: AudioContext) {
+    try {
+      await context.audioWorklet.addModule('/pixelos/synth-worklet.js');
+      const node = new AudioWorkletNode(context, 'pixel-synth', { numberOfInputs: 0, outputChannelCount: [1] });
+      this.waves.forEach((wave, id) => node.port.postMessage({ id, wave }));
+      node.connect(context.destination);
+      this.stop();
+      this.synth = node;
+    } catch {
+      // An old browser: run() plays the loudest voice as a square wave.
+    }
+  }
+
+  run([cmd, a, b]: AudioCommand) {
+    if (cmd === 'play') return this.play(a, b as number);
+    if (cmd === 'stop') return this.stop();
+    if (cmd === 'wave') {
+      const wave = new Int16Array((b as Uint8Array).slice().buffer);
+      this.waves.set(a, wave);
+      this.synth?.port.postMessage({ id: a, wave });
+      return;
+    }
+    if (this.muted || this.context?.state !== 'running') return;
+    const nums = new Float32Array((b as Uint8Array).slice().buffer);
+    if (this.synth) return this.synth.port.postMessage({ rate: a, nums });
+    const note = loudestVoice(nums);
+    if (note) this.play(note.freq, note.gain * 9000); else this.stop();
   }
 
   play(freq: number, amp: number) {
@@ -138,12 +197,25 @@ export class Beeper {
   }
 
   stop() {
+    this.synth?.port.postMessage({ stop: true });
     try { this.osc?.stop(); } catch { /* already stopped */ }
     this.osc?.disconnect();
     this.gain?.disconnect();
     this.osc = null;
     this.gain = null;
   }
+}
+
+/** The loudest voice in the last step of a "synth" command (11 numbers per voice, see synth_step in webfakes.py). */
+export function loudestVoice(nums: Float32Array): { freq: number; gain: number } | null {
+  let last = 0;
+  for (let i = 0; i < nums.length; i += 1 + nums[i] * 11) last = i;
+  let best: { freq: number; gain: number } | null = null;
+  for (let v = 0; v < (nums[last] ?? 0); v++) {
+    const at = last + 1 + v * 11;
+    if (nums[at + 6] > (best?.gain ?? 0.02)) best = { freq: nums[at + 5], gain: nums[at + 6] };
+  }
+  return best;
 }
 
 export class PixelOSRuntime {
@@ -156,7 +228,7 @@ export class PixelOSRuntime {
   private constructor(private pyodide: Pyodide) {
     const webfakes = pyodide.runPython('import webfakes\nwebfakes') as Record<string, PyCallable>;
     this.tickFn = pyodide.runPython(
-      'lambda utc, p1, p2, arc: webfakes.tick(utc, p1=list(p1), p2=list(p2), arcade=list(arc))',
+      'lambda utc, p1, p2, arc, pad2: webfakes.tick(utc, p1=list(p1), p2=list(p2), arcade=list(arc), pad2=pad2)',
     ) as PyCallable;
     this.installFn = webfakes.install_app;
     this.launchFn = webfakes.launch;
@@ -170,6 +242,8 @@ export class PixelOSRuntime {
     const manifest = await (await fetch('/pixelos/manifest.json', { cache: 'no-cache' })).json() as { version: string; files: string[] };
     const sources = await Promise.all([
       fetch(`/pixelos/webfakes.py?v=${manifest.version}`).then((r) => r.text()),
+      // synthio. Not there? Then PixelOS uses its old beeps.
+      fetch(`/pixelos/fake_synthio.py?v=${manifest.version}`).then((r) => (r.ok ? r.text() : '')),
       ...manifest.files.map((file) => fetch(`/pixelos/firmware/${file}?v=${manifest.version}`).then((r) => {
         if (!r.ok) throw new Error(`Missing ${file}`);
         return r.text();
@@ -178,7 +252,8 @@ export class PixelOSRuntime {
     pyodide.FS.mkdirTree(`${FIRMWARE_DIR}/pixelos`);
     pyodide.FS.mkdirTree(`${FIRMWARE_DIR}/apps`);
     pyodide.FS.writeFile('/pixel/webfakes.py', sources[0]);
-    manifest.files.forEach((file, index) => pyodide.FS.writeFile(`${FIRMWARE_DIR}/${file}`, sources[index + 1]));
+    if (sources[1]) pyodide.FS.writeFile('/pixel/fake_synthio.py', sources[1]);
+    manifest.files.forEach((file, index) => pyodide.FS.writeFile(`${FIRMWARE_DIR}/${file}`, sources[index + 2]));
     pyodide.runPython("import sys\nif '/pixel' not in sys.path: sys.path.insert(0, '/pixel')");
     onStatus('Starting PixelOS...');
     const runtime = new PixelOSRuntime(pyodide);
@@ -193,6 +268,7 @@ export class PixelOSRuntime {
       utc: Date.now() / 1000,
       tz_offset_s: -new Date().getTimezoneOffset() * 60,
       nvm: nvm ? this.pyodide.toPy(Array.from(nvm)) : null,
+      files: this.pyodide.toPy(new Map(readFiles())),
     }) as PyProxyLike | undefined;
     result?.destroy?.();
   }
@@ -203,15 +279,13 @@ export class PixelOSRuntime {
   }
 
   tick(held: HeldButtons): PixelFrame {
-    const result = this.tickFn(Date.now() / 1000, [...held.p1], [...held.p2], [...held.arcade]) as PyProxyLike;
-    const [pixels, palette, leds, audio, nvm, app] = result.toJs({ create_proxies: false }) as
-      [Uint8Array, number[], number[], Array<[string, number, number]>, Uint8Array | null | undefined, string];
+    const result = this.tickFn(Date.now() / 1000, [...held.p1], [...held.p2], [...held.arcade], held.pad2) as PyProxyLike;
+    const [pixels, palette, leds, audio, nvm, app, files] = result.toJs({ create_proxies: false }) as
+      [Uint8Array, number[], number[], AudioCommand[], Uint8Array | null | undefined, string, Array<[string, Uint8Array]> | null | undefined];
     result.destroy();
-    for (const [cmd, freq, amp] of audio) {
-      if (cmd === 'play') this.beeper.play(freq, amp);
-      else this.beeper.stop();
-    }
+    for (const command of audio) this.beeper.run(command);
     if (nvm) writeNvm(nvm);
+    if (files) writeFiles(files);
     return { pixels, palette, leds: [leds[0] ?? 0, leds[1] ?? 0], app };
   }
 

@@ -11,10 +11,14 @@
 #   pad.up("A")       let go this frame
 #   pad.rep("LEFT")   pressed this frame, then again every 0.11 s while held (key repeat)
 #   pad.hold_ms("B2") how long it has been held
+#   pad.double("B1")  tapped twice quickly (true on the second press)
+#   pad.tap("B1")     tapped ONCE: true a moment later, when no second tap came
 # inp.hit("A") / inp.rep("LEFT") / inp.down("A") check BOTH controllers (good for menus).
 
 REPEAT_DELAY = 350
 REPEAT_RATE = 110
+DOUBLE_MS = 380    # the second tap must come this fast
+TAP_MAX = 600      # held longer than this = not a tap
 TILT_ON = 0.45     # g needed to count as a tilt "press"
 TILT_OFF = 0.30
 
@@ -31,15 +35,41 @@ class Pad:
         self.next_rep = {}
         self.now = 0
         self.connected = False
+        self.let_go = {}      # tapped once, waiting for a second tap
+        self.taps = set()
+        self.doubles = set()
+        self.second = set()
+        self.chord_at = None  # START and SELECT both down since...
 
     def feed(self, now, raw):
         # buttons swallowed by consume() stay invisible until they are let go
+        if "START" in raw and "SELECT" in raw:
+            if self.chord_at is None:
+                self.chord_at = now
+        else:
+            self.chord_at = None
         self.eaten = self.eaten & raw
         held = raw - self.eaten
         self.now = now
         self.hits = held - self.held
         self.ups = self.held - held
         self.reps = set(self.hits)
+        self.taps = set()
+        self.doubles = set()
+        for b in self.hits:
+            if b in self.let_go:
+                del self.let_go[b]
+                self.doubles.add(b)
+                self.second.add(b)
+        for b in self.ups:
+            if b in self.second:
+                self.second.discard(b)
+            elif now - self.down_at.get(b, 0) < TAP_MAX:
+                self.let_go[b] = now
+        for b in list(self.let_go):
+            if now - self.let_go[b] > DOUBLE_MS:
+                del self.let_go[b]
+                self.taps.add(b)
         for b in self.hits:
             self.down_at[b] = now
             self.next_rep[b] = now + REPEAT_DELAY
@@ -54,6 +84,20 @@ class Pad:
         self.held = set()
         self.hits = set()
         self.reps = set()
+        self.forget()
+
+    def forget(self):
+        """Not a tap after all (both buttons were held, say)."""
+        self.let_go = {}
+        self.taps = set()
+        self.doubles = set()
+        self.second = set(self.held)
+
+    def tap(self, b):
+        return b in self.taps
+
+    def double(self, b):
+        return b in self.doubles
 
     def down(self, b):
         return b in self.held
@@ -123,7 +167,6 @@ class Inputs:
         """The universal 'go back to the menu': hold START+SELECT 1 s on a
         controller, or hold arcade button 2 for 2 s."""
         for p in self.players:
-            if p.down("START") and p.down("SELECT") and \
-                    min(p.hold_ms("START"), p.hold_ms("SELECT")) >= 1000:
+            if p.chord_at is not None and self.now - p.chord_at >= 1000:
                 return True
         return self.arcade.hold_ms("B2") >= 2000

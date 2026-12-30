@@ -46,7 +46,7 @@ export default function MakeYourOwnAppPage() {
     save();
     const ok = player.current?.runApp(code);
     if (!ok) setLog(['PixelOS is still loading. Try RUN again in a moment.']);
-    else setLog(['Running your app! Press MENU or hold START + SELECT to get back.']);
+    else setLog(['Running your app! START = pause. SELECT twice = back to the menu.']);
   };
 
   const reset = () => {

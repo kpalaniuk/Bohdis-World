@@ -32,10 +32,20 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 export const KEY_HELP: Array<{ who: string; keys: string }> = [
   { who: 'P1 move', keys: 'W A S D' },
-  { who: 'P1 buttons', keys: 'T = X (top) · F = Y (left) · H = A (right) · G = B (bottom)' },
+  { who: 'P1 buttons', keys: 'G = B (OK) · F = Y (back) · H = A (go) · T = X (help)' },
   { who: 'P1 extra', keys: 'Q = L · E = R · 1 = SELECT · 2 = START' },
   { who: 'P2 move', keys: 'Arrow keys' },
-  { who: 'P2 buttons', keys: 'I = X (top) · J = Y (left) · L = A (right) · K = B (bottom)' },
+  { who: 'P2 buttons', keys: 'K = B (OK) · J = Y (back) · L = A (go) · I = X (help)' },
   { who: 'P2 extra', keys: 'U = L · O = R · Enter = START · Right Shift = SELECT' },
-  { who: 'Big buttons', keys: 'Space = button 1 · M = button 2 (hold 2 s = menu)' },
+  { who: 'Big buttons', keys: 'Space = button 1 · M = button 2. Tap, double tap or hold.' },
+];
+
+/** What the buttons mean, the same in every app (the whole story: /pixel-clock/guide). */
+export const BUTTON_RULES: Array<{ button: string; does: string }> = [
+  { button: 'B', does: 'OK' },
+  { button: 'Y', does: 'back' },
+  { button: 'A', does: 'go / change' },
+  { button: 'X', does: 'help' },
+  { button: 'START', does: 'pause' },
+  { button: 'SELECT', does: 'out' },
 ];

@@ -34,7 +34,8 @@ DARK = 0x1D2B53
 BTN_COLORS = {"A": 0xFF2020, "B": 0xFFD000, "X": 0x2080FF, "Y": 0x00D040}
 
 
-MIN_LIT = 12   # the panel shows 32 steps per colour (bit_depth 5): below ~8 an LED is OFF
+STEP = 16      # the panel shows 16 steps per colour (bit_depth 4 in hw.py)
+MIN_LIT = 32   # the very first step is the shortest pulse, and that one shakes: start at step 2
 
 
 def scale(color, level):
@@ -51,7 +52,9 @@ def scale_visible(color, level):
     top = max((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF)
     if top and max((out >> 16) & 0xFF, (out >> 8) & 0xFF, out & 0xFF) < MIN_LIT:
         out = scale(color, MIN_LIT / top)
-    return out
+    # round each part to a step the panel can show (nearest, not down)
+    r, g, b = [min(255, (((out >> sh) & 0xFF) + STEP // 2) // STEP * STEP) for sh in (16, 8, 0)]
+    return (r << 16) | (g << 8) | b
 
 
 def mix(a, b, t):

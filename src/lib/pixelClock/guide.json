@@ -1,0 +1,2632 @@
+{
+ "title": "THE GUIDE",
+ "updated": "2026-12-29",
+ "sections": [
+  {
+   "id": "quick-start",
+   "title": "QUICK START",
+   "icon": "⚡",
+   "app": null,
+   "blurb": "Six rules. They work almost everywhere.",
+   "groups": [
+    {
+     "when": "THE 6 RULES",
+     "rows": [
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "OK. Pick it, open it, start it.",
+       "find": "select yes choose enter"
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Back.",
+       "find": "cancel no return"
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Go! Do the action, or change something.",
+       "find": "action option"
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "Help. Shows the buttons for this screen.",
+       "find": "how to play stuck"
+      },
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Pause. START again = keep playing.",
+       "find": "stop wait resume"
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Get out. In a game, press it twice for the menu.",
+       "find": "quit exit leave"
+      }
+     ]
+    },
+    {
+     "when": "AND THE REST",
+     "rows": [
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Previous / next, in most places."
+      },
+      {
+       "keys": [
+        "1",
+        "2"
+       ],
+       "join": "/",
+       "does": "The big green buttons on top. 1 is on the left, 2 is on the right."
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "In a few games X, Y, A and B have their own jobs. In the math games they are the answers. In SYNTH they are notes. In PIXEL PAINT, X is undo and Y is the menu."
+   ]
+  },
+  {
+   "id": "controller",
+   "title": "THE CONTROLLER",
+   "icon": "🎮",
+   "app": null,
+   "blurb": "Two controllers plug into the clock. These are the usual jobs of each button.",
+   "groups": [
+    {
+     "when": "ALMOST EVERYWHERE",
+     "rows": [
+      {
+       "keys": [
+        "DPAD"
+       ],
+       "does": "Move, steer or pick a line.",
+       "find": "arrows cross"
+      },
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "OK. The bottom button."
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Back. The left button."
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Go, or change an option. The right button."
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "Help. The top button. It works on title screens, the clock, the menu and in SETTINGS."
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Previous / next. On the back edge of the controller."
+      },
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Pause a game. On a title screen: start."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "In a game: get ready to quit. Press it again to go to the menu."
+      },
+      {
+       "keys": [
+        "START",
+        "SELECT"
+       ],
+       "join": "+",
+       "how": "HOLD 1 SECOND",
+       "does": "Emergency exit. Takes you to the menu from any game.",
+       "find": "stuck escape quit"
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "Player 1 is blue. Player 2 is yellow.",
+    "On the clock, in the menu and on title screens, both controllers work."
+   ]
+  },
+  {
+   "id": "big-buttons",
+   "title": "THE BIG BUTTONS",
+   "icon": "🟢",
+   "app": null,
+   "blurb": "Two big green buttons on top of the clock. 1 is on the left, 2 is on the right. No controller needed!",
+   "groups": [
+    {
+     "when": "ON THE CLOCK",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "TAP",
+       "does": "Alarm on or off."
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Set the alarm time."
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "TAP",
+       "does": "Open the menu."
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Brighter. After 5 it goes back to 1.",
+       "find": "brightness dim"
+      },
+      {
+       "keys": [
+        "1",
+        "2"
+       ],
+       "join": "+",
+       "how": "HOLD 1 SECOND",
+       "does": "Set the alarm time. (Same as double tap 1.)"
+      }
+     ]
+    },
+    {
+     "when": "WHEN THE ALARM RINGS",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "does": "Snooze. 9 more minutes.",
+       "find": "sleep"
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "Alarm off for today.",
+       "find": "stop wake up"
+      }
+     ]
+    },
+    {
+     "when": "MENU AND PAUSE",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "TAP",
+       "does": "OK. Open the app, or pick the line."
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "TAP",
+       "does": "Next."
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "In the menu: back to the clock."
+      }
+     ]
+    },
+    {
+     "when": "ALMOST EVERYWHERE",
+     "rows": [
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "HOLD 2 SECONDS",
+       "does": "Go to the menu, from any game.",
+       "find": "stuck escape exit quit"
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "A double tap is two quick taps, like knock-knock. After one tap the clock waits a tiny moment to see if a second tap is coming.",
+    "PIXEL PAINT and SYNTH use double taps too. Look in their sections."
+   ]
+  },
+  {
+   "id": "menu",
+   "title": "THE MENU",
+   "icon": "📋",
+   "app": "menu",
+   "blurb": "All the apps, one big picture at a time. It goes round and round.",
+   "pictures": [
+    "menu",
+    "menu-snake",
+    "menu-no-pads"
+   ],
+   "groups": [
+    {
+     "when": "IN THE MENU",
+     "rows": [
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "Previous / next app.",
+       "help": [
+        [
+         "LEFT RIGHT",
+         "NEXT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Previous / next app.",
+       "help": [
+        [
+         "L R",
+         "NEXT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "B",
+        "A",
+        "START"
+       ],
+       "does": "Open the app.",
+       "find": "play launch",
+       "help": [
+        [
+         "B",
+         "OPEN"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "Y",
+        "SELECT"
+       ],
+       "does": "Back to the clock.",
+       "help": [
+        [
+         "Y",
+         "CLOCK"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "Help card."
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "TAP",
+       "does": "Open the app.",
+       "help": [
+        [
+         "TOP 1",
+         "OPEN"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "TAP",
+       "does": "Next app.",
+       "help": [
+        [
+         "TOP 2",
+         "NEXT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Back to the clock.",
+       "help": [
+        [
+         "TOP 1 X2",
+         "CLOCK"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "The order is: CLOCK, MATH CLIMB, MATH RACE, SNAKE, PENALTY, PIXEL PAINT, SYNTH, SETTINGS. Apps you make yourself come after that."
+   ]
+  },
+  {
+   "id": "pause",
+   "title": "PAUSE",
+   "icon": "⏸️",
+   "app": "pause",
+   "blurb": "Press START in any game. The game stands still until you come back.",
+   "pictures": [
+    "snake-pause",
+    "snake-quit",
+    "paint-pause"
+   ],
+   "groups": [
+    {
+     "when": "IN A GAME",
+     "rows": [
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Open the pause panel: RESUME, HOW TO PLAY or QUIT.",
+       "find": "stop wait",
+       "help": [
+        [
+         "START",
+         "PAUSE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Open the panel with QUIT already picked.",
+       "find": "exit leave",
+       "help": [
+        [
+         "SELECT",
+         "QUIT"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "ON THE PAUSE PANEL",
+     "rows": [
+      {
+       "keys": [
+        "UP",
+        "DOWN"
+       ],
+       "join": "/",
+       "does": "Pick a line. L and R work too."
+      },
+      {
+       "keys": [
+        "B",
+        "A"
+       ],
+       "does": "OK."
+      },
+      {
+       "keys": [
+        "START",
+        "Y"
+       ],
+       "does": "Keep playing.",
+       "find": "resume back"
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "HOW TO PLAY.",
+       "find": "help"
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Quit. Go to the menu.",
+       "find": "exit leave"
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "does": "OK."
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "Next line."
+      }
+     ]
+    },
+    {
+     "when": "ON A HELP CARD",
+     "rows": [
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Previous / next page, if there is more than one."
+      },
+      {
+       "keys": [
+        "B",
+        "Y"
+       ],
+       "does": "Close the card."
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "So to leave any game: SELECT, SELECT."
+   ]
+  },
+  {
+   "id": "clock",
+   "title": "CLOCK",
+   "icon": "🕖",
+   "app": "clock",
+   "blurb": "The time, your name and the alarm. Change the sound, light and color without leaving the clock.",
+   "pictures": [
+    "clock",
+    "clock-alarm-on",
+    "clock-volume",
+    "clock-brightness",
+    "clock-picture"
+   ],
+   "groups": [
+    {
+     "when": "CONTROLLER",
+     "rows": [
+      {
+       "keys": [
+        "B",
+        "START",
+        "SELECT"
+       ],
+       "does": "Open the menu.",
+       "find": "games apps",
+       "help": [
+        [
+         "B START",
+         "MENU"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Set the alarm.",
+       "help": [
+        [
+         "A",
+         "SET ALARM"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Volume down / up. 0 is silent, 5 is loud.",
+       "find": "sound quiet louder mute",
+       "help": [
+        [
+         "L R",
+         "VOLUME"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "UP",
+        "DOWN"
+       ],
+       "join": "/",
+       "does": "Brighter / dimmer, from 1 to 5.",
+       "find": "brightness light dark",
+       "help": [
+        [
+         "UP DOWN",
+         "BRIGHT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "Change the color of the numbers. There are 8 colors.",
+       "help": [
+        [
+         "LEFT RIGHT",
+         "COLOR"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "Help card."
+      }
+     ]
+    },
+    {
+     "when": "BIG BUTTONS",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "TAP",
+       "does": "Alarm on or off.",
+       "help": [
+        [
+         "TOP 1",
+         "ALARM ON"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Set the alarm.",
+       "help": [
+        [
+         "TOP 1 X2",
+         "SET IT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "TAP",
+       "does": "Open the menu.",
+       "find": "games apps",
+       "help": [
+        [
+         "TOP 2",
+         "MENU"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Brighter. After 5 it goes back to 1.",
+       "find": "brightness",
+       "help": [
+        [
+         "TOP 2 X2",
+         "BRIGHT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "1",
+        "2"
+       ],
+       "join": "+",
+       "how": "HOLD 1 SECOND",
+       "does": "Set the alarm.",
+       "help": [
+        [
+         "HOLD 1+2",
+         "SET IT"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "The clock gets a little dimmer from 8 PM to 7 AM. You can switch that off in SETTINGS: NIGHT.",
+    "You can put your own drawing behind the time. See PIXEL PAINT."
+   ]
+  },
+  {
+   "id": "alarm",
+   "title": "ALARM",
+   "icon": "⏰",
+   "app": "clock",
+   "blurb": "Set it, snooze it, switch it off. The bottom of the clock shows the time it will ring.",
+   "pictures": [
+    "set-alarm",
+    "set-alarm-pad",
+    "ringing",
+    "snoozing",
+    "good-morning"
+   ],
+   "groups": [
+    {
+     "when": "START SETTING IT (FROM THE CLOCK)",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Opens SET ALARM."
+      },
+      {
+       "keys": [
+        "1",
+        "2"
+       ],
+       "join": "+",
+       "how": "HOLD 1 SECOND",
+       "does": "Opens SET ALARM too."
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Opens SET ALARM with a controller."
+      }
+     ]
+    },
+    {
+     "when": "SET ALARM: BIG BUTTONS",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "does": "One hour later. Hold it to go fast.",
+       "find": "wake up time"
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "One minute later. Hold it: after a second it jumps 5 minutes at a time.",
+       "find": "wake up time"
+      },
+      {
+       "keys": [
+        "1",
+        "2"
+       ],
+       "join": "+",
+       "how": "PRESS",
+       "does": "Done! The alarm is saved and ON.",
+       "find": "save"
+      }
+     ]
+    },
+    {
+     "when": "SET ALARM: CONTROLLER",
+     "rows": [
+      {
+       "keys": [
+        "UP",
+        "DOWN"
+       ],
+       "join": "/",
+       "does": "Hour up / down."
+      },
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "One minute earlier / later."
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "10 minutes earlier / later."
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Alarm on or off."
+      },
+      {
+       "keys": [
+        "B",
+        "START"
+       ],
+       "does": "Save.",
+       "find": "done ok"
+      },
+      {
+       "keys": [
+        "Y",
+        "SELECT"
+       ],
+       "does": "Cancel. The old time stays."
+      }
+     ]
+    },
+    {
+     "when": "WHEN IT RINGS",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "does": "Snooze. It rings again in 9 minutes.",
+       "find": "sleep more",
+       "help": [
+        [
+         "TOP 1",
+         "SNOOZE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "Off for today. It rings again tomorrow.",
+       "find": "stop wake up",
+       "help": [
+        [
+         "TOP 2",
+         "OFF"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "START",
+        "SELECT"
+       ],
+       "does": "Off for today."
+      },
+      {
+       "label": "Any other controller button",
+       "does": "Snooze.",
+       "find": "sleep more"
+      }
+     ]
+    },
+    {
+     "when": "WHILE IT SNOOZES",
+     "rows": [
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "You are up! Off for today.",
+       "find": "stop snooze"
+      }
+     ]
+    },
+    {
+     "when": "NO ALARM TOMORROW?",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "TAP",
+       "does": "On the clock: ALARM OFF. Tap again for ALARM ON.",
+       "find": "stop cancel"
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "Look for AM or PM when you set it.",
+    "The alarm rings in the middle of a game too. It closes the game and shows the clock.",
+    "The alarm is loud, even when the volume is 0.",
+    "Controller buttons wait 2 seconds when it starts to ring, so a game press can't stop it by accident."
+   ]
+  },
+  {
+   "id": "settings",
+   "title": "SETTINGS",
+   "icon": "⚙️",
+   "app": "settings",
+   "blurb": "Eight lines you can change. It saves by itself.",
+   "pictures": [
+    "settings",
+    "settings-bottom",
+    "name-editor"
+   ],
+   "groups": [
+    {
+     "when": "PICK AND CHANGE",
+     "rows": [
+      {
+       "keys": [
+        "UP",
+        "DOWN"
+       ],
+       "join": "/",
+       "does": "Pick a line.",
+       "help": [
+        [
+         "UP DOWN",
+         "PICK"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "Change it down / up.",
+       "help": [
+        [
+         "LEFT RIGHT",
+         "SET"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Change it to the next choice.",
+       "help": [
+        [
+         "A",
+         "CHANGE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "Open WAKE UP or NAME. On the other lines: change it.",
+       "help": [
+        [
+         "B",
+         "OPEN"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Jump to the top / bottom line.",
+       "help": [
+        [
+         "L R",
+         "TOP/BOTTOM"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "Y",
+        "START",
+        "SELECT"
+       ],
+       "does": "Save and go back to the menu.",
+       "help": [
+        [
+         "Y",
+         "SAVE + BACK"
+        ],
+        [
+         "START",
+         "SAVE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "Help card."
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "does": "Change it.",
+       "help": [
+        [
+         "TOP 1",
+         "CHANGE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "Next line.",
+       "help": [
+        [
+         "TOP 2",
+         "NEXT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "HOLD 2 SECONDS",
+       "does": "Back to the menu.",
+       "help": [
+        [
+         "HOLD TOP 2",
+         "BACK"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "THE LINES",
+     "rows": [
+      {
+       "label": "BRIGHT",
+       "does": "How bright the lights are, 1 to 5.",
+       "find": "brightness"
+      },
+      {
+       "label": "NIGHT",
+       "does": "ON = a little dimmer from 8 PM to 7 AM.",
+       "find": "dark dim"
+      },
+      {
+       "label": "ALARM",
+       "does": "On or off."
+      },
+      {
+       "label": "WAKE UP",
+       "does": "The alarm time. Opens SET ALARM."
+      },
+      {
+       "label": "VOLUME",
+       "does": "0 (silent) to 5 (loud).",
+       "find": "sound mute quiet"
+      },
+      {
+       "label": "CLOCK",
+       "does": "12H shows 7:00 PM. 24H shows 19:00.",
+       "find": "hour"
+      },
+      {
+       "label": "COLOR",
+       "does": "The color of the numbers."
+      },
+      {
+       "label": "NAME",
+       "does": "The name under the time. Up to 10 letters."
+      }
+     ]
+    },
+    {
+     "when": "TYPING YOUR NAME",
+     "rows": [
+      {
+       "keys": [
+        "UP",
+        "DOWN"
+       ],
+       "join": "/",
+       "does": "Next / previous letter.",
+       "find": "name type"
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Jump 5 letters back / ahead.",
+       "find": "name type"
+      },
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "Move to another spot.",
+       "find": "name type"
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Next spot.",
+       "find": "name type"
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "Erase.",
+       "find": "name type delete"
+      },
+      {
+       "keys": [
+        "B",
+        "START"
+       ],
+       "does": "Save.",
+       "find": "name type done"
+      },
+      {
+       "keys": [
+        "Y",
+        "SELECT"
+       ],
+       "does": "Cancel.",
+       "find": "name type"
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "Volume, brightness and color also work right on the clock. That is faster."
+   ]
+  },
+  {
+   "id": "math-climb",
+   "title": "MATH CLIMB",
+   "icon": "🧗",
+   "app": "math_climb",
+   "blurb": "One player. Every right answer takes you up a level. How high can you get?",
+   "pictures": [
+    "math-climb-title",
+    "math-climb-play",
+    "math-climb-right",
+    "math-climb-wrong"
+   ],
+   "groups": [
+    {
+     "when": "TITLE SCREEN",
+     "rows": [
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "Pick where to start: any stage you have already reached. L and R work too.",
+       "find": "level skip"
+      },
+      {
+       "keys": [
+        "B",
+        "A",
+        "START"
+       ],
+       "does": "Go! Big button 1 works too."
+      },
+      {
+       "keys": [
+        "Y",
+        "SELECT"
+       ],
+       "does": "Menu."
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "How to play.",
+       "find": "help"
+      }
+     ]
+    },
+    {
+     "when": "PLAYING",
+     "rows": [
+      {
+       "keys": [
+        "X",
+        "Y",
+        "A",
+        "B"
+       ],
+       "does": "Answer. Press the button in the same spot as the answer: X top, Y left, A right, B bottom.",
+       "help": [
+        [
+         "X Y A B",
+         "ANSWER"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "L"
+       ],
+       "does": "Takes 2 wrong answers away. Once per game.",
+       "find": "hint help",
+       "help": [
+        [
+         "L",
+         "TAKE 2 AWAY"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "R"
+       ],
+       "does": "10 more seconds. Once per game.",
+       "find": "hint help time",
+       "help": [
+        [
+         "R",
+         "+10 SECONDS"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "B",
+        "A"
+       ],
+       "does": "After an answer: next question, without waiting."
+      },
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Pause."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Quit. Press it twice."
+      }
+     ]
+    },
+    {
+     "when": "GAME OVER",
+     "rows": [
+      {
+       "keys": [
+        "B",
+        "A",
+        "START"
+       ],
+       "does": "Play again."
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Title screen."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Menu."
+      }
+     ]
+    },
+    {
+     "when": "THE RULES",
+     "rows": [
+      {
+       "label": "Right answer",
+       "does": "Up one level.",
+       "help": [
+        [
+         "RIGHT",
+         "UP A LEVEL"
+        ]
+       ]
+      },
+      {
+       "label": "10 right in a row",
+       "does": "One extra life. You can have 5 at most.",
+       "find": "hearts",
+       "help": [
+        [
+         "10 RIGHT",
+         "+1 LIFE"
+        ]
+       ]
+      },
+      {
+       "label": "Wrong or too slow",
+       "does": "You lose a life. You start with 3.",
+       "find": "hearts"
+      },
+      {
+       "label": "2 misses in a row",
+       "does": "Back down one level."
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "The stages: ADDING, TAKE AWAY, BIG ADDING, BIG TAKE AWAY, TIMES TABLES, DIVIDING, MISSING NUMBER, SQUARES+POWERS, ORDER OF OPS, PATTERNS, HEX + BINARY, then MIXED!",
+    "Quitting keeps your best score."
+   ]
+  },
+  {
+   "id": "math-race",
+   "title": "MATH RACE",
+   "icon": "🏁",
+   "app": "math_race",
+   "blurb": "Dad vs Bohdi. Same question for both. The fastest right answer gets the point.",
+   "pictures": [
+    "math-race-title",
+    "math-race-play",
+    "math-race-point",
+    "math-race-end"
+   ],
+   "groups": [
+    {
+     "when": "SETUP SCREEN",
+     "rows": [
+      {
+       "keys": [
+        "UP",
+        "DOWN"
+       ],
+       "join": "/",
+       "does": "Pick a line."
+      },
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "Change it. L and R work too."
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Change it to the next choice."
+      },
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "Next line. On START! it starts the race."
+      },
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Start the race right away."
+      },
+      {
+       "keys": [
+        "Y",
+        "SELECT"
+       ],
+       "does": "Menu."
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "How to play.",
+       "find": "help"
+      }
+     ]
+    },
+    {
+     "when": "PLAYING",
+     "rows": [
+      {
+       "keys": [
+        "X",
+        "Y",
+        "A",
+        "B"
+       ],
+       "does": "Answer on your own controller. X top, Y left, A right, B bottom.",
+       "help": [
+        [
+         "X Y A B",
+         "ANSWER"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Pause."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Quit. Press it twice."
+      }
+     ]
+    },
+    {
+     "when": "AT THE END",
+     "rows": [
+      {
+       "keys": [
+        "B",
+        "A",
+        "START"
+       ],
+       "does": "Race again."
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Setup screen."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Menu."
+      }
+     ]
+    },
+    {
+     "when": "THE RULES",
+     "rows": [
+      {
+       "label": "Fastest right answer",
+       "does": "+1 point.",
+       "help": [
+        [
+         "FASTEST",
+         "+1"
+        ]
+       ]
+      },
+      {
+       "label": "Wrong answer",
+       "does": "You are LOCKED until the next question. The other player gets 8 more seconds at most.",
+       "help": [
+        [
+         "WRONG",
+         "LOCKED"
+        ]
+       ]
+      },
+      {
+       "label": "You need",
+       "does": "2 controllers.",
+       "find": "pads players",
+       "help": [
+        [
+         "YOU NEED",
+         "2 PADS"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "THE SETUP LINES",
+     "rows": [
+      {
+       "label": "TYPE",
+       "does": "TIMES, ADD/SUB, MIXED, POWERS, HEX/BIN, SEQUENCES or EVERYTHING."
+      },
+      {
+       "label": "TO",
+       "does": "First to 5, 10 or 15 points wins."
+      },
+      {
+       "label": "LEVEL",
+       "does": "EASY, MEDIUM or HARD."
+      },
+      {
+       "label": "HCAP",
+       "does": "Make it fair. Dad waits 1, 2 or 3 seconds before he can answer, or you start with 2 or 4 points.",
+       "find": "handicap"
+      },
+      {
+       "label": "DAD",
+       "does": "Which controller is Dad's: P1 or P2."
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "The clock remembers your setup for next time."
+   ]
+  },
+  {
+   "id": "snake",
+   "title": "SNAKE",
+   "icon": "🐍",
+   "app": "snake",
+   "blurb": "Eat apples and grow. Don't crash into a snake! There are no walls: go off one side and you come back on the other.",
+   "pictures": [
+    "snake-title",
+    "snake-play-1p",
+    "snake-play",
+    "snake-crash"
+   ],
+   "groups": [
+    {
+     "when": "TITLE SCREEN",
+     "rows": [
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "1 or 2 players."
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Speed: SLOW, NORMAL or FAST."
+      },
+      {
+       "keys": [
+        "B",
+        "A",
+        "START"
+       ],
+       "does": "Go!"
+      },
+      {
+       "keys": [
+        "Y",
+        "SELECT"
+       ],
+       "does": "Menu."
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "How to play.",
+       "find": "help"
+      }
+     ]
+    },
+    {
+     "when": "PLAYING",
+     "rows": [
+      {
+       "keys": [
+        "DPAD"
+       ],
+       "does": "Steer. Press it during 3-2-1 to choose your first turn.",
+       "find": "turn move",
+       "help": [
+        [
+         "D-PAD",
+         "STEER"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "how": "HOLD",
+       "does": "Go faster. Only with 1 player.",
+       "find": "speed boost",
+       "help": [
+        [
+         "HOLD A",
+         "FAST (1P)"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Pause."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Quit. Press it twice."
+      }
+     ]
+    },
+    {
+     "when": "GAME OVER",
+     "rows": [
+      {
+       "keys": [
+        "B",
+        "A",
+        "START"
+       ],
+       "does": "Play again."
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Title screen."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Menu."
+      }
+     ]
+    },
+    {
+     "when": "THE RULES",
+     "rows": [
+      {
+       "label": "Eat an apple",
+       "does": "+1 point. You grow, and the game gets a bit faster.",
+       "help": [
+        [
+         "APPLE",
+         "+1"
+        ]
+       ]
+      },
+      {
+       "label": "The other snake crashes",
+       "does": "+3 points for you. Then both start again and the score keeps going. (2 players)",
+       "help": [
+        [
+         "THEY CRASH",
+         "+3"
+        ]
+       ]
+      },
+      {
+       "label": "First to 20 points",
+       "does": "Wins! (2 players)",
+       "help": [
+        [
+         "20 POINTS",
+         "WINS"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "Player 1 is the blue snake. Player 2 is the yellow one."
+   ]
+  },
+  {
+   "id": "penalty",
+   "title": "PENALTY",
+   "icon": "⚽",
+   "app": "penalty",
+   "blurb": "You against the computer. Shoot, then be the goalie. 5 kicks each.",
+   "pictures": [
+    "penalty-title",
+    "penalty-play",
+    "penalty-keeper",
+    "penalty-end"
+   ],
+   "groups": [
+    {
+     "when": "TITLE SCREEN",
+     "rows": [
+      {
+       "keys": [
+        "B",
+        "A",
+        "START"
+       ],
+       "does": "Kick off! Big button 1 works too."
+      },
+      {
+       "keys": [
+        "Y",
+        "SELECT"
+       ],
+       "does": "Menu."
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "How to play.",
+       "find": "help"
+      }
+     ]
+    },
+    {
+     "when": "YOU SHOOT",
+     "rows": [
+      {
+       "keys": [
+        "B",
+        "A",
+        "1"
+       ],
+       "does": "Shoot where the yellow line is right now.",
+       "find": "kick goal",
+       "help": [
+        [
+         "B OR A",
+         "SHOOT"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "YOU ARE THE GOALIE",
+     "rows": [
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "Dive left / right. L and R work too.",
+       "find": "save goalkeeper",
+       "help": [
+        [
+         "LEFT RIGHT",
+         "DIVE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "UP",
+        "B",
+        "A"
+       ],
+       "does": "Stay in the middle.",
+       "find": "save goalkeeper",
+       "help": [
+        [
+         "UP",
+         "STAY MIDDLE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "1",
+        "2"
+       ],
+       "join": "/",
+       "does": "Dive left / right.",
+       "find": "save goalkeeper"
+      },
+      {
+       "keys": [
+        "TILT"
+       ],
+       "does": "Tilt the whole clock left or right to dive.",
+       "find": "save goalkeeper lean",
+       "help": [
+        [
+         "TILT IT",
+         "DIVE TOO"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "ANY TIME IN THE GAME",
+     "rows": [
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Pause."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Quit. Press it twice."
+      }
+     ]
+    },
+    {
+     "when": "AT THE END",
+     "rows": [
+      {
+       "keys": [
+        "B",
+        "A",
+        "START"
+       ],
+       "does": "Play again."
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Play again."
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Title screen."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Menu."
+      }
+     ]
+    },
+    {
+     "when": "THE RULES",
+     "rows": [
+      {
+       "label": "Best of",
+       "does": "5 kicks each. Still a tie? Sudden death: one more kick each until somebody wins.",
+       "find": "draw",
+       "help": [
+        [
+         "BEST OF",
+         "5 KICKS"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "Corners are hard to save. But too far and you hit the post!",
+    "Dive when you see the red !. Dive too early and the striker shoots the other way.",
+    "After a save it shows how fast you were. MS means thousandths of a second."
+   ]
+  },
+  {
+   "id": "paint",
+   "title": "PIXEL PAINT",
+   "icon": "🎨",
+   "app": "paint",
+   "blurb": "Draw on all 4,096 lights. One or two players. Your picture saves itself.",
+   "pictures": [
+    "paint-play",
+    "paint-tools",
+    "paint-stamp",
+    "paint-pictures"
+   ],
+   "groups": [
+    {
+     "when": "DRAWING",
+     "rows": [
+      {
+       "keys": [
+        "DPAD"
+       ],
+       "does": "Move. A tap is exactly one light. Hold to go faster.",
+       "help": [
+        [
+         "D-PAD",
+         "MOVE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Paint. Hold it and move to draw a line.",
+       "find": "draw",
+       "help": [
+        [
+         "A",
+         "PAINT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "Open the COLORS + TOOLS card.",
+       "find": "palette pen",
+       "help": [
+        [
+         "B",
+         "COLORS+TOOLS"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "Undo. Hold it to keep undoing, up to 8 steps.",
+       "find": "oops mistake back",
+       "help": [
+        [
+         "X",
+         "UNDO"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "Y",
+        "START"
+       ],
+       "does": "Menu: MY PICTURES, NEW PAGE, PUT ON CLOCK, SAVE + QUIT.",
+       "find": "pause save new background",
+       "help": [
+        [
+         "Y",
+         "MENU"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Previous / next color.",
+       "help": [
+        [
+         "L R",
+         "COLOR"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "+",
+       "how": "PRESS",
+       "does": "Eraser on or off.",
+       "find": "delete rub",
+       "help": [
+        [
+         "L+R",
+         "ERASER"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Save and quit. Press it twice."
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "TAP",
+       "does": "Undo.",
+       "find": "oops mistake back",
+       "help": [
+        [
+         "TOP 1",
+         "UNDO"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Redo. Brings back what you undid.",
+       "find": "undo",
+       "help": [
+        [
+         "TOP 1 X2",
+         "REDO"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "TAP",
+       "does": "Next tool.",
+       "find": "pen line box circle fill stamp",
+       "help": [
+        [
+         "TOP 2",
+         "TOOL"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Brush size: 1, 2 or 3.",
+       "find": "bigger thick",
+       "help": [
+        [
+         "TOP 2 X2",
+         "SIZE"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "ON THE COLORS + TOOLS CARD",
+     "rows": [
+      {
+       "keys": [
+        "DPAD"
+       ],
+       "does": "Pick a color, a tool, SIZE or MIRROR."
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "join": "/",
+       "does": "Previous / next row."
+      },
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "Use it and go back to drawing. SIZE and MIRROR just change."
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Change it and stay on the card. Press A again on the stamp for the next stamp.",
+       "find": "heart star smile tree ball rocket",
+       "help": [
+        [
+         "CARD A",
+         "CHANGE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Back to drawing."
+      },
+      {
+       "keys": [
+        "X"
+       ],
+       "does": "Help card."
+      },
+      {
+       "keys": [
+        "1",
+        "2"
+       ],
+       "join": "/",
+       "does": "OK / next one."
+      }
+     ]
+    },
+    {
+     "when": "MY PICTURES",
+     "rows": [
+      {
+       "keys": [
+        "DPAD"
+       ],
+       "does": "Pick one of your 6 pictures. L and R work too.",
+       "find": "save slot"
+      },
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "Open it.",
+       "find": "load"
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Erase it. It asks first: B = yes, Y = no.",
+       "find": "delete"
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Back to drawing."
+      }
+     ]
+    },
+    {
+     "when": "THE TOOLS",
+     "rows": [
+      {
+       "label": "PEN",
+       "does": "Hold A and move."
+      },
+      {
+       "label": "LINE, BOX, CIRCLE",
+       "does": "Hold A, move, let go. Press Y before you let go to cancel."
+      },
+      {
+       "label": "FILL",
+       "does": "A colors the whole area.",
+       "find": "bucket"
+      },
+      {
+       "label": "STAMP",
+       "does": "HEART, STAR, SMILE, TREE, BALL or ROCKET."
+      },
+      {
+       "label": "MIRROR",
+       "does": "2 = also paints the other side. 4 = all four corners.",
+       "find": "symmetry"
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "Player 2 can press any button to join in.",
+    "PUT ON CLOCK shows your picture behind the time. OFF THE CLOCK takes it away.",
+    "Plugged into a computer, the clock can only keep 1 picture. Use the wall plug for all 6."
+   ]
+  },
+  {
+   "id": "synth",
+   "title": "SYNTH",
+   "icon": "🎹",
+   "app": "synth",
+   "blurb": "Make music, alone or together. All the notes fit, so nothing sounds wrong.",
+   "pictures": [
+    "synth-play-1p",
+    "synth-play-2p",
+    "synth-record",
+    "synth-no-pads"
+   ],
+   "groups": [
+    {
+     "when": "WITH A CONTROLLER",
+     "rows": [
+      {
+       "keys": [
+        "Y",
+        "B",
+        "A",
+        "X"
+       ],
+       "join": "/",
+       "does": "Four notes, from low to high.",
+       "find": "music play",
+       "help": [
+        [
+         "Y B A X",
+         "NOTES"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "L"
+       ],
+       "how": "HOLD",
+       "does": "Lower notes.",
+       "find": "music deep",
+       "help": [
+        [
+         "HOLD L",
+         "LOWER"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "R"
+       ],
+       "how": "HOLD",
+       "does": "Higher notes.",
+       "find": "music",
+       "help": [
+        [
+         "HOLD R",
+         "HIGHER"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "join": "/",
+       "does": "The color of the sound: from soft to bright.",
+       "find": "tone",
+       "help": [
+        [
+         "LEFT RIGHT",
+         "COLOR"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "UP",
+        "DOWN"
+       ],
+       "join": "/",
+       "does": "Longer / shorter notes.",
+       "help": [
+        [
+         "UP DOWN",
+         "LENGTH"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "TILT"
+       ],
+       "does": "Tilt the clock: the notes wobble.",
+       "find": "vibrato lean",
+       "help": [
+        [
+         "TILT",
+         "WOBBLE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Pause."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Quit. Press it twice."
+      }
+     ]
+    },
+    {
+     "when": "BIG BUTTONS",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "TAP",
+       "does": "Next sound: PULSE, BELL, E-PIANO, ACID or ROBOT.",
+       "find": "instrument",
+       "help": [
+        [
+         "TOP 1",
+         "SOUND"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "CLIMB on or off. Hold a note and it climbs up by itself.",
+       "find": "arpeggio",
+       "help": [
+        [
+         "TOP 1 X2",
+         "CLIMB"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "TAP",
+       "does": "Record on or off. Your notes repeat in a loop of 8 steps.",
+       "find": "loop",
+       "help": [
+        [
+         "TOP 2",
+         "RECORD"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "DOUBLE TAP",
+       "does": "Wipe the loop.",
+       "find": "erase delete clear",
+       "help": [
+        [
+         "TOP 2 X2",
+         "WIPE"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "NO CONTROLLER PLUGGED IN",
+     "rows": [
+      {
+       "keys": [
+        "1"
+       ],
+       "does": "Play a note, going up.",
+       "help": [
+        [
+         "TOP 1",
+         "NOTE UP"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "Play a note, going down.",
+       "help": [
+        [
+         "TOP 2",
+         "NOTE DOWN"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "how": "HOLD 1 SECOND",
+       "does": "Next sound.",
+       "help": [
+        [
+         "HOLD TOP 1",
+         "SOUND"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "HOLD 2 SECONDS",
+       "does": "Menu."
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "Y is a note in here, not back. X is a note too: for help, press START and pick HOW TO PLAY.",
+    "Player 2 starts with deep bass notes.",
+    "Button 1 changes the sound of whoever played last.",
+    "Too quiet? Turn the volume up on the clock first. The loop is gone when you leave."
+   ]
+  },
+  {
+   "id": "make-app",
+   "title": "MAKE YOUR OWN APP",
+   "icon": "🛠️",
+   "app": "_my_app",
+   "blurb": "Every app is one Python file. The example is a star that catches sparkles. Change it and make it yours.",
+   "steps": [
+    "Open MAKE AN APP on this website. The example is already there.",
+    "Change NAME and draw your own ICON. Each letter is one light.",
+    "Press RUN and play it on the screen.",
+    "Write your buttons in HELP. That makes the HOW TO PLAY card.",
+    "Works? Ask Dad to help you save it on the clock, in the apps folder, as my_app.py. No _ at the front, or it stays hidden.",
+    "The clock restarts and your app is in the menu."
+   ],
+   "links": [
+    {
+     "href": "/pixel-clock/make",
+     "text": "OPEN MAKE AN APP"
+    }
+   ],
+   "groups": [
+    {
+     "when": "IN THE EXAMPLE APP",
+     "rows": [
+      {
+       "keys": [
+        "DPAD"
+       ],
+       "does": "Left and right move the star.",
+       "help": [
+        [
+         "D-PAD",
+         "MOVE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Change the color of the star.",
+       "help": [
+        [
+         "A",
+         "COLOR"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "YOU GET THESE FOR FREE",
+     "rows": [
+      {
+       "keys": [
+        "START"
+       ],
+       "does": "Pause, with HOW TO PLAY and QUIT."
+      },
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "does": "Quit. Press it twice."
+      }
+     ]
+    },
+    {
+     "when": "PICK BUTTONS LIKE THE OTHER GAMES DO",
+     "rows": [
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "Yes, OK."
+      },
+      {
+       "keys": [
+        "Y"
+       ],
+       "does": "Back."
+      },
+      {
+       "keys": [
+        "A"
+       ],
+       "does": "Do it, or change something."
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "does": "Extras."
+      }
+     ]
+    }
+   ],
+   "tips": [
+    "APP CRASHED on the screen? Read the message, fix that line, run it again. That's what real programmers do all day."
+   ]
+  },
+  {
+   "id": "stuck",
+   "title": "HELP, I'M STUCK",
+   "icon": "🆘",
+   "app": null,
+   "blurb": "Find what you see. Do what it says.",
+   "groups": [
+    {
+     "when": "I WANT OUT",
+     "rows": [
+      {
+       "keys": [
+        "SELECT"
+       ],
+       "how": "PRESS TWICE",
+       "does": "Leaves any game and opens the menu.",
+       "find": "exit quit"
+      },
+      {
+       "keys": [
+        "START",
+        "SELECT"
+       ],
+       "join": "+",
+       "how": "HOLD 1 SECOND",
+       "does": "The emergency exit.",
+       "find": "exit quit"
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "how": "HOLD 2 SECONDS",
+       "does": "The emergency exit without a controller.",
+       "find": "exit quit"
+      }
+     ]
+    },
+    {
+     "when": "SOMETHING IS WRONG",
+     "rows": [
+      {
+       "label": "I don't know the buttons",
+       "does": "Press X for help. In a game: START, then HOW TO PLAY."
+      },
+      {
+       "label": "No sound",
+       "does": "The volume may be 0. On the clock, press R a few times.",
+       "find": "quiet volume mute silent"
+      },
+      {
+       "label": "Too dark",
+       "does": "On the clock, press UP a few times, or double tap big button 2. At night it dims by itself. SETTINGS: NIGHT switches that off.",
+       "find": "brightness dim black"
+      },
+      {
+       "label": "The alarm didn't ring",
+       "does": "Look at the bottom of the clock. It must say ALARM and a time. Check AM and PM.",
+       "find": "wake up"
+      },
+      {
+       "label": "PLUG IN PAD 1 or 2",
+       "does": "That game needs that controller. Plug it in, wait 2 seconds, press START.",
+       "find": "controller"
+      },
+      {
+       "label": "The controller does nothing",
+       "does": "Unplug it from the clock and plug it back in. Wait 2 seconds. The big buttons still work.",
+       "find": "pad broken"
+      },
+      {
+       "label": "APP CRASHED",
+       "does": "Press any button to go to the menu. If it is your own app, read the message first.",
+       "find": "error oops"
+      },
+      {
+       "label": "(BROKEN) in the menu",
+       "does": "That app has a mistake in its code. Fix the file and save it again.",
+       "find": "error"
+      },
+      {
+       "label": "The screen is frozen",
+       "does": "Wait 2 minutes. The clock restarts by itself. Still frozen? Ask Dad to unplug it, count to 10 and plug it in.",
+       "find": "stuck stopped reset"
+      },
+      {
+       "label": "The time is wrong",
+       "does": "The clock gets the time from Wi-Fi. Leave it on the clock for a while. Still wrong? Ask Dad to check the Wi-Fi.",
+       "find": "hour minutes"
+      },
+      {
+       "label": "My drawing is gone",
+       "does": "In PIXEL PAINT press Y and open MY PICTURES. Then try X to undo.",
+       "find": "paint lost picture"
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "href": "/pixel-clock/fix-it",
+     "text": "A PART IS BROKEN: OPEN FIX IT"
+    }
+   ],
+   "tips": [
+    "You can't break anything by pressing buttons. Try things!"
+   ]
+  }
+ ],
+ "whatsNew": [
+  {
+   "date": "2026-12-29",
+   "title": "THE BIG BUTTON UPDATE",
+   "items": [
+    "New button rules, the same in every app: B is OK, Y is back, A is go, X is help.",
+    "START pauses every game. SELECT gets you out.",
+    "Double taps on the big buttons.",
+    "Setting the alarm is much faster, and works with only the big buttons.",
+    "New app: SYNTH. Make music and record a loop.",
+    "PIXEL PAINT has tools, stamps, undo and 6 pictures. You can put one behind the clock.",
+    "SNAKE has 3 speeds. MATH CLIMB has two helps: L and R.",
+    "New sounds everywhere."
+   ]
+  }
+ ]
+}

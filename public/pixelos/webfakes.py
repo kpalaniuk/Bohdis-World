@@ -8,8 +8,11 @@ Differences from the desktop simulator:
   * No endless frame loop. boot() starts PixelOS up to its first app, then the page calls
     tick() about 30 times a second (requestAnimationFrame) and draws the 64x64 bitmap.
   * Time is the real time: the page passes the UTC clock and the browser's time zone.
-  * The speaker becomes WebAudio square-wave notes; settings and high scores (nvm) are
-    handed back to the page, which keeps them in localStorage.
+  * The speaker becomes WebAudio. synthio (fake_synthio.py, copied from the Pixel Clock repo)
+    works out pitch, loudness and brightness for every 256-sample step; the page's
+    synth-worklet.js turns that into sound. The old square-wave beeps still work too.
+  * Settings and high scores (nvm) and the Pixel Paint files (/paint) are handed back to the
+    page, which keeps them in localStorage.
 
     import webfakes
     webfakes.install()
@@ -23,6 +26,7 @@ import time as T
 import calendar
 import builtins
 import importlib
+import array
 
 _real_open = builtins.open
 FIRMWARE = "/pixel/firmware"
@@ -37,7 +41,7 @@ class World:
         self.pad_hr = {0: True, 1: False}
         self.pads = {0: set(), 1: set()}
         self.pad_quirks = {}
-        self.pressed = set()                # arcade seesaw pins held (18 = button 1, 19 = button 2)
+        self.pressed = set()                # arcade seesaw pins held (ARCADE_PINS: 2 = button 1, 19 = button 2)
         self.accel = (0.0, 0.0, 1.0)
         self.utc = 0.0
         self.offset = -8 * 3600
@@ -45,12 +49,15 @@ class World:
         self.frames = 0
         self.display = None
         self.files = {}                     # no /sounds/alarm.mp3: the alarm beeps instead
-        self.readonly = True                # like real CircuitPython: saves go to nvm
+        self.readonly = True                # no files in / (settings go to nvm), only in /paint
+        self.files_sent = {}                # the /paint pictures the page already has
         self.nvm = bytearray(8192)
         self.nvm_dirty = False
         self.leds = {}
         self.pad_regs = {}
         self.audio_cmds = []
+        self.speaker = None                 # the I2SOut
+        self.waves = {}                     # id(wave) -> (wave, number): already sent to the page
 
     def __init__(self):
         self.reset()
@@ -261,6 +268,17 @@ def fill_region(bmp, x1, y1, x2, y2, v):
         bmp.data[y * w + x1:y * w + x2] = row
 
 
+def arrayblit(bmp, data, x1=0, y1=0, x2=None, y2=None, skip_index=None):
+    w = bmp.width
+    x2 = w if x2 is None else x2
+    y2 = bmp.height if y2 is None else y2
+    n = x2 - x1
+    if len(data) != n * (y2 - y1):
+        raise ValueError("arrayblit: wrong size")
+    for k in range(y2 - y1):
+        bmp.data[(y1 + k) * w + x1:(y1 + k) * w + x2] = data[k * n:(k + 1) * n]
+
+
 class Display:
     def __init__(self):
         self.rotation = 0
@@ -334,22 +352,110 @@ class DS3231:
 
 
 # ------------------------------------------------------------------ audio
+try:
+    import fake_synthio as _S
+except ImportError:             # not copied: PixelOS falls back to its square-wave beeps
+    _S = None
+
+LEAD = 0.05                     # seconds of synth sound kept ready ahead of the picture
+SYNTH_FIELDS = 11               # numbers per voice in a "synth" command (see synth_step)
+
+
+def _wave_id(wave):
+    """The page gets every wave once, then we only send its number."""
+    if id(wave) not in W.waves:
+        W.waves[id(wave)] = (wave, len(W.waves))        # (keeping the wave keeps its id its own)
+        W.audio_cmds.append(("wave", W.waves[id(wave)][1], array.array("h", wave).tobytes()))
+    return W.waves[id(wave)][1]
+
+
+def synth_step(syn):
+    """One 256-sample step of a Synthesizer, like fake_synthio's get_buffer(), but instead of
+    samples it gives the page the settings of each voice:
+    [voice, press number, wave, loop start, loop end, Hz, gain, ring wave (-1 = none), ring Hz, filter Hz (0 = none), Q]"""
+    rate, val = syn.sample_rate, _S._val
+    _S._G["tick"] += 1
+    _S._G["rate"] = _S.DUR / rate
+    out = []
+    for k, c in enumerate(syn.ch):
+        if c is None:
+            continue
+        if c[1] == 0:
+            syn.ch[k] = None
+            continue
+        n = c[0]
+        wave = n.waveform or syn.waveform
+        start = int(_S._clip(val(n.waveform_loop_start), 0, len(wave) - 1)) if n.waveform else 0
+        end = int(_S._clip(val(n.waveform_loop_end), start + 1, len(wave))) if n.waveform else len(wave)
+        ring = n.ring_frequency and n.ring_waveform
+        out += (k, c[3], _wave_id(wave), start, end, _S._bent(n.frequency, n.bend) / 65536,
+                c[1] / 32767 * _S._clip(val(n.amplitude), -1, 1),
+                _wave_id(n.ring_waveform) if ring else -1,
+                _S._bent(n.ring_frequency, n.ring_bend) / 65536 if ring else 0,
+                max(20, val(n.filter.frequency)) if n.filter is not None else 0,
+                val(n.filter.Q) if n.filter is not None else 0)
+    for c in syn.ch:
+        if c:
+            syn._step(c)
+    for b in syn.blocks:
+        val(b)
+    return out
+
+
+if _S is not None:
+    class Synthesizer(_S.Synthesizer):
+        presses = 0
+
+        def press(self, press=()):
+            before = list(self.ch)
+            _S.Synthesizer.press(self, press)
+            for k, c in enumerate(self.ch):         # a fresh voice: the page starts its wave at 0
+                if c is not None and c is not before[k]:
+                    Synthesizer.presses = (Synthesizer.presses + 1) % 100000
+                    c[3] = Synthesizer.presses
+
+
 class I2SOut:
-    """The speaker. Each looping square-wave sample becomes a WebAudio square note."""
+    """The speaker: synthio, or looping square-wave samples (the old beeps)."""
 
     def __init__(self, *pins):
         self.playing = None
+        self.due = 0.0
+        W.speaker = self
 
     def play(self, s, loop=False):
         self.playing = s
+        self.due, self.at = LEAD, W.utc
+        if _S is not None and isinstance(s, _S.Synthesizer):
+            W.audio_cmds.append(("stop", 0, 0))
+            return
         freq = getattr(s, "freq", 0)
         if freq:
             W.audio_cmds.append(("play", freq, getattr(s, "amp", 0)))
+
+    def feed(self):
+        """Called once a frame: work out the synth steps up to now."""
+        if _S is None or not isinstance(self.playing, _S.Synthesizer):
+            return
+        self.due += min(0.15, W.utc - self.at)      # (a slow frame: skip, don't pile up)
+        self.at = W.utc
+        step = _S.DUR / self.playing.sample_rate
+        nums = array.array("f")
+        while self.due >= step:
+            self.due -= step
+            v = synth_step(self.playing)
+            nums.append(len(v) // SYNTH_FIELDS)
+            nums.extend(v)
+        if nums:
+            W.audio_cmds.append(("synth", self.playing.sample_rate, nums.tobytes()))
 
     def stop(self):
         if self.playing is not None:
             W.audio_cmds.append(("stop", 0, 0))
         self.playing = None
+
+    def deinit(self):
+        self.stop()
 
 
 class RawSample:
@@ -391,7 +497,7 @@ class NTP:
 class FakeFile:
     def __init__(self, path, mode):
         self.path, self.mode = path, mode
-        self.buf = W.files.get(path, "") if "r" in mode else ""
+        self.buf = W.files.get(path, "") if "r" in mode else (b"" if "b" in mode else "")
 
     def read(self, *a):
         return self.buf
@@ -401,7 +507,7 @@ class FakeFile:
 
     def close(self):
         if "w" in self.mode:
-            W.files[self.path] = self.buf
+            W.files[self.path] = bytes(self.buf) if "b" in self.mode else self.buf
 
     def __enter__(self):
         return self
@@ -411,13 +517,37 @@ class FakeFile:
 
 
 def _virtual(p):
-    return isinstance(p, str) and (p == "/pixelos.json" or p.startswith("/sounds/"))
+    return isinstance(p, str) and (p == "/pixelos.json" or p.startswith("/sounds/") or p.startswith("/paint/"))
+
+
+def _paint_os(name):
+    """/paint/* lives in W.files: these are the os calls PixelOS uses on it."""
+    real = getattr(os, name)
+
+    def call(p, *a, **k):
+        if not (isinstance(p, str) and (p == "/paint" or p.startswith("/paint/"))):
+            return real(p, *a, **k)
+        if name == "mkdir":
+            raise OSError(17, "File exists")
+        if p not in W.files:
+            raise OSError(2, "No such file")
+        if name == "remove":
+            del W.files[p]
+        elif name == "rename":
+            if a[0] in W.files:                     # like the board: never over another file
+                raise OSError(17, "File exists")
+            W.files[a[0]] = W.files.pop(p)
+    return call
+
+
+def _pictures():
+    return {k: v for k, v in W.files.items() if k.startswith("/paint/") and k.endswith(".bin")}
 
 
 def fake_open(p, mode="r", *a, **k):
     if _virtual(p):
         if "w" in mode or "a" in mode:
-            if W.readonly:
+            if W.readonly and not p.startswith("/paint/"):
                 raise OSError(30, "Read-only filesystem")
             return FakeFile(p, mode)
         if p not in W.files:
@@ -447,12 +577,15 @@ def install():
     mod("board", I2C=lambda: Bus(), A1="A1", A2="A2", A3="A3")
     mod("digitalio", Direction=types.SimpleNamespace(INPUT="in"), Pull=types.SimpleNamespace(UP="up"))
     mod("displayio", Bitmap=Bitmap, Palette=Palette, TileGrid=TileGrid, Group=Group)
-    mod("bitmaptools", fill_region=fill_region)
+    mod("bitmaptools", fill_region=fill_region, arrayblit=arrayblit)
     mod("adafruit_matrixportal")
     mod("adafruit_matrixportal.matrix", Matrix=Matrix)
     mod("audiobusio", I2SOut=I2SOut)
     mod("audiocore", RawSample=RawSample)
     mod("audiomp3", MP3Decoder=MP3)
+    if _S is not None:
+        mod("synthio", **{k: v for k, v in vars(_S).items() if not k.startswith("_")})
+        sys.modules["synthio"].Synthesizer = Synthesizer
     mod("adafruit_ds3231", DS3231=DS3231)
     mod("adafruit_tca9548a", PCA9546A=PCA9546A)
     mod("adafruit_seesaw")
@@ -464,6 +597,8 @@ def install():
     mod("rtc", RTC=lambda: types.SimpleNamespace(datetime=None))
     mod("microcontroller", nvm=W.nvm)
     builtins.open = fake_open
+    for name in ("mkdir", "remove", "rename", "stat"):
+        setattr(os, name, _paint_os(name))
     os.environ.setdefault("CIRCUITPY_WIFI_SSID", "BrowserNet")
     sys.dont_write_bytecode = True       # edited apps must never load a stale .pyc
 
@@ -481,7 +616,7 @@ def os_():
     return OS
 
 
-def boot(firmware=FIRMWARE, utc=None, tz_offset_s=-8 * 3600, nvm=None, settings=None):
+def boot(firmware=FIRMWARE, utc=None, tz_offset_s=-8 * 3600, nvm=None, settings=None, files=None):
     """Start PixelOS: PARTS CHECK (instant), set the time, open the CLOCK app. Returns the OS."""
     global OS
     install()
@@ -492,6 +627,10 @@ def boot(firmware=FIRMWARE, utc=None, tz_offset_s=-8 * 3600, nvm=None, settings=
     if nvm:
         W.nvm[0:len(nvm)] = bytes(nvm)[:8192]
     W.nvm_dirty = False
+    for name, data in (files or {}).items():
+        if name.startswith("/paint/"):
+            W.files[name] = bytes(data)
+    W.files_sent = _pictures()
     sys.modules["microcontroller"].nvm = W.nvm
     sys.modules["wifi"].radio.connected = True
     purge()
@@ -515,17 +654,29 @@ def boot(firmware=FIRMWARE, utc=None, tz_offset_s=-8 * 3600, nvm=None, settings=
     W.utc = max(started, float(utc if utc is not None else started))
     OS = sys.modules["pixelos.startup"].OS_INSTANCE
     OS.inputs.consume_all()
+    import pixelos.hw as hw
+    ARCADE_PINS.update(B1=getattr(hw, "ARC_B1", 2), B2=getattr(hw, "ARC_B2", 19))
     return OS
 
 
-ARCADE_PINS = {"B1": 18, "B2": 19}
+ARCADE_PINS = {"B1": 2, "B2": 19}
 
 
-def tick(utc=None, p1=(), p2=(), arcade=(), tilt=(0.0, 0.0)):
-    """Run one frame with these buttons held. Returns (pixels, palette, leds, audio, nvm_or_None, app)."""
+def plug_in(pad2):
+    """Is there a second controller? (Snake, Math Race and Synth look at this.)"""
+    now = bool(W.mux_devices[1])
+    if bool(pad2) != now:
+        W.mux_devices[1] = {0x52} if pad2 else set()
+        W.pad_regs.pop(1, None)             # a pad that was just plugged in needs its set-up again
+
+
+def tick(utc=None, p1=(), p2=(), arcade=(), tilt=(0.0, 0.0), pad2=True):
+    """Run one frame with these buttons held.
+    Returns (pixels, palette, leds, audio, nvm_or_None, app, paint_files_or_None)."""
     o = OS
     if utc is not None and utc > W.utc:
         W.utc = float(utc)
+    plug_in(pad2)
     W.pads[0] = set(p1)
     W.pads[1] = set(p2)
     W.pressed = {ARCADE_PINS[b] for b in arcade if b in ARCADE_PINS}
@@ -537,13 +688,21 @@ def tick(utc=None, p1=(), p2=(), arcade=(), tilt=(0.0, 0.0)):
     o.step(now, dt)
     hw = o.hw
     leds = [max(0, v) for v in hw._led_val] if hw is not None else [0, 0]
+    if W.speaker is not None:
+        W.speaker.feed()
     audio = W.audio_cmds[:]
     del W.audio_cmds[:]
     nvm = None
     if W.nvm_dirty:
         W.nvm_dirty = False
         nvm = bytes(W.nvm)
-    return bytes(o.gfx.bmp.data), list(o.gfx.base), leds, audio, nvm, o.cur
+    files = _pictures()
+    if files == W.files_sent:
+        files = None
+    else:
+        W.files_sent = files
+    return (bytes(o.gfx.bmp.data), list(o.gfx.base), leds, audio, nvm, o.cur,
+            None if files is None else [[name, data] for name, data in files.items()])
 
 
 def install_app(name, source):

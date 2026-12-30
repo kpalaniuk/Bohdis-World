@@ -1,5 +1,5 @@
 {
- "version": "5d4a35db2521",
+ "version": "16916d0a4675",
  "files": [
   "code.py",
   "pixelos/__init__.py",
@@ -7,10 +7,14 @@
   "pixelos/font.py",
   "pixelos/gfx.py",
   "pixelos/hw.py",
+  "pixelos/i2cbus.py",
   "pixelos/inputs.py",
   "pixelos/kernel.py",
   "pixelos/mathq.py",
   "pixelos/menu.py",
+  "pixelos/paintbg.py",
+  "pixelos/paintcards.py",
+  "pixelos/pause.py",
   "pixelos/sound.py",
   "pixelos/startup.py",
   "pixelos/store.py",
@@ -25,6 +29,7 @@
   "apps/paint.py",
   "apps/penalty.py",
   "apps/settings.py",
-  "apps/snake.py"
+  "apps/snake.py",
+  "apps/synth.py"
  ]
 }

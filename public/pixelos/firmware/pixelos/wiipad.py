@@ -157,6 +157,12 @@ class ClassicController:
             self.bus.unlock()
         return buf
 
+    def _ident(self):
+        try:
+            return bytes(self._read(0xFA, 6))
+        except OSError:
+            return None         # ID not readable: the data decides
+
     def begin(self):
         """Set the pad up. False if nothing usable answered (poll() tries again)."""
         self.ok = False
@@ -168,15 +174,14 @@ class ClassicController:
             time.sleep(STEP_DELAY)
         except OSError:
             return False        # not plugged in (or not awake yet)
-        try:
-            self._write(b"\xfe\x03")    # please send high-res reports
-        except OSError:
-            pass                # some clones refuse this; they send what they send
-        time.sleep(STEP_DELAY)
-        try:
-            self.ident = bytes(self._read(0xFA, 6))
-        except OSError:
-            self.ident = None   # ID not readable: the data decides
+        self.ident = self._ident()
+        if self.ident is None or self.ident[4] != 3:
+            try:
+                self._write(b"\xfe\x03")    # please send high-res reports
+            except OSError:
+                pass            # some clones refuse this; they send what they send
+            time.sleep(STEP_DELAY)
+            self.ident = self._ident()
         if is_nunchuk(self.ident):
             return False        # a Nunchuk has no pad buttons
         try:
@@ -188,6 +193,7 @@ class ClassicController:
         self.fmt = detect_format(rep, self.ident)
         self.ok = True
         self.inits += 1
+        print("controller found", self.ident and self.ident.hex(), "format", self.fmt)
         self.held = set()
         return True
 

@@ -1,15 +1,16 @@
 'use client';
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Volume2, VolumeX } from 'lucide-react';
-import { KEY_HELP, isTypingTarget, keyTarget } from '@/lib/pixelClock/keys';
+import { BUTTON_RULES, KEY_HELP, isTypingTarget, keyTarget } from '@/lib/pixelClock/keys';
 import { LedPainter, SIZE, frameColors } from '@/lib/pixelClock/leds';
 import type { ArcadeButton, HeldButtons, PadButton, PixelOSRuntime } from '@/lib/pixelClock/runtime';
 
 const CELL = 10;
 const FRAME_MS = 1000 / 30;
 const APP_LABELS: Record<string, string> = {
-  clock: 'CLOCK', math_climb: 'MATH CLIMB', math_race: 'MATH RACE', snake: 'SNAKE', penalty: 'PENALTY', paint: 'PAINT', settings: 'SETTINGS',
+  clock: 'CLOCK', math_climb: 'MATH CLIMB', math_race: 'MATH RACE', snake: 'SNAKE', penalty: 'PENALTY', paint: 'PAINT', synth: 'SYNTH', settings: 'SETTINGS',
 };
 // Standard-mapping USB/Bluetooth gamepads, by button position (bottom, right, left, top = B, A, Y, X).
 const GAMEPAD_MAP: Record<number, PadButton> = { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 8: 'SELECT', 9: 'START', 12: 'UP', 13: 'DOWN', 14: 'LEFT', 15: 'RIGHT' };
@@ -26,13 +27,15 @@ interface PixelOSPlayerProps {
   onReady?: () => void;
   showAppButtons?: boolean;
   defaultPlayers?: 1 | 2;
+  /** Opens this app as soon as PixelOS has started ("PLAY IT HERE" in the guide). */
+  startApp?: string;
 }
 
 type Pressed = { p1: Set<PadButton>; p2: Set<PadButton>; arcade: Set<ArcadeButton> };
 const empty = (): Pressed => ({ p1: new Set(), p2: new Set(), arcade: new Set() });
 
 export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>(function PixelOSPlayer(
-  { onLog, onReady, showAppButtons = true, defaultPlayers = 1 }, ref,
+  { onLog, onReady, showAppButtons = true, defaultPlayers = 1, startApp }, ref,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<PixelOSRuntime | null>(null);
@@ -48,6 +51,7 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
   const [leds, setLeds] = useState<[number, number]>([0, 0]);
   const onLogRef = useRef(onLog);
   const onReadyRef = useRef(onReady);
+  const startAppRef = useRef(startApp);
 
   useEffect(() => { playersRef.current = players; }, [players]);
   useEffect(() => { onLogRef.current = onLog; onReadyRef.current = onReady; }, [onLog, onReady]);
@@ -86,6 +90,8 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
         unsubscribe = runtime.onLog((line) => onLogRef.current?.(line));
         runtime.beeper.muted = false;
         setApps(runtime.apps());
+        const first = startAppRef.current;
+        if (first && (first === 'menu' || runtime.apps().some(([name]) => name === first))) runtime.launch(first);
         setStatus('ready');
         onReadyRef.current?.();
         const ctx = canvasRef.current!.getContext('2d')!;
@@ -101,6 +107,7 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
             p1: new Set([...keys.current.p1, ...touch.current.p1]),
             p2: new Set([...keys.current.p2, ...touch.current.p2]),
             arcade: new Set([...keys.current.arcade, ...touch.current.arcade]),
+            pad2: playersRef.current === 2,
           };
           for (const pad of navigator.getGamepads?.() ?? []) {
             if (!pad || pad.index > 1) continue;
@@ -111,7 +118,11 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
           painter.draw(frameColors(frame.pixels, frame.palette));
           hook.frames += 1;
           hook.app = frame.app;
-          if (frame.app !== shownApp) { shownApp = frame.app; setApp(frame.app); }
+          if (frame.app !== shownApp) {
+            shownApp = frame.app;
+            setApp(frame.app);
+            if (frame.app === 'math_race') setPlayers(2);      // a race needs two controllers
+          }
           const ledKey = frame.leds.join(',');
           if (ledKey !== shownLeds) { shownLeds = ledKey; setLeds(frame.leds); }
         };
@@ -185,7 +196,7 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
       {showAppButtons && status === 'ready' && (
         <div className="flex flex-wrap gap-2 justify-center mb-3">
           <AppChip label="MENU" active={app === 'menu'} onClick={() => launch('menu')} />
-          {apps.filter(([name]) => name !== 'settings').map(([name, label]) => (
+          {apps.map(([name, label]) => (
             <AppChip key={name} label={APP_LABELS[name] ?? label} active={app === name} onClick={() => launch(name)} />
           ))}
         </div>
@@ -244,7 +255,14 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
         ))}
       </div>
 
-      <details className="mt-5 max-w-xl mx-auto bg-pixel-black/70 border-2 border-pixel-shadow p-3">
+      <p className="mt-4 text-center font-lcd text-lg text-gray-200">
+        <span className="inline-block bg-pixel-black px-3 py-1">
+          {BUTTON_RULES.map(({ button, does }, i) => <span key={button}>{i > 0 && ' · '}<b className="text-foamy-green">{button}</b> {does}</span>)}
+          {' · '}<Link href="/pixel-clock/guide" className="underline text-foamy-green">All the buttons: THE GUIDE</Link>
+        </span>
+      </p>
+
+      <details className="mt-3 max-w-xl mx-auto bg-pixel-black/70 border-2 border-pixel-shadow p-3">
         <summary className="font-pixel text-[10px] text-foamy-green cursor-pointer">KEYBOARD KEYS</summary>
         <table className="mt-2 w-full font-lcd text-sm text-gray-200">
           <tbody>
@@ -254,8 +272,8 @@ export const PixelOSPlayer = forwardRef<PixelOSPlayerHandle, PixelOSPlayerProps>
           </tbody>
         </table>
         <p className="font-lcd text-gray-400 text-sm mt-2">
-          1 PLAYER: the arrow keys, Enter and I J K L also work for player 1. Back to the menu from any game: hold START + SELECT,
-          hold M, or tap MENU. A USB game controller works too.
+          1 PLAYER: the arrow keys, Enter and I J K L also work for player 1. To leave a game: SELECT twice, hold START + SELECT for
+          1 second, hold M for 2 seconds, or tap MENU. A USB game controller works too. Tilting only works on the real clock.
         </p>
       </details>
     </div>
@@ -282,7 +300,11 @@ function HoldButton({ label, name, onPress, className, style }: {
       aria-label={name ?? label}
       className={`${className ?? ''} select-none ${down ? 'translate-y-[2px] brightness-125' : ''}`}
       style={{ touchAction: 'none', ...style }}
-      onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture?.(event.pointerId); change(true); }}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        change(true);
+        try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* the finger is already gone */ }
+      }}
       onPointerUp={() => change(false)}
       onPointerCancel={() => change(false)}
       onLostPointerCapture={() => down && change(false)}

@@ -1,14 +1,15 @@
 # penalty.py - PENALTY SHOOTOUT. You (FC Balboa blue) vs the computer. 5 kicks each.
 #
-# SHOOTING: the target slides across the goal. Press A to shoot where it is!
+# SHOOTING: the target slides across the goal. Press B or A to shoot where it is!
 #           Corners are hard to save... but too far and you hit the post.
 # SAVING:   watch the striker. The moment the ball is kicked ("!"), dive:
-#           LEFT / RIGHT (or tilt the clock!), or UP to stay in the middle.
+#           LEFT / RIGHT (or L / R, or tilt the clock!), or UP to stay in the middle.
 #           Dive too early and the striker shoots the other way.
+# BIG GREEN BUTTONS: 1 = shoot, 1 / 2 = dive left / right. Tap 1 twice at the end = again.
 import random
 from pixelos.font import BIG
 from pixelos.gfx import WHITE, BLUE
-from pixelos.ui import hint
+from pixelos import ui
 
 POST_L, POST_R, BAR_Y, LINE_Y = 10, 53, 12, 30
 SPOT = (32, 52)
@@ -18,9 +19,14 @@ KEEPER_DIVE = ["f9999999", ".f99999."]
 STRIKER = ["..4..", ".fff.", "ccccc", "c.c.c", "..7..", ".7.7.", ".f.f."]
 CPU_STRIKER = ["..4..", ".fff.", "88888", "8.8.8", "..7..", ".7.7.", ".f.f."]
 BALL = [".7.", "757", ".7."]
+LAG = 0.06            # s: a press gets here a bit late, so shoot from where the target was
+FASTEST = 0.6         # s: the quickest a ball flies. Less than this and nobody can react
 
 
 class App:
+    HELP = (("B OR A", "SHOOT"), ("LEFT RIGHT", "DIVE"), ("UP", "STAY MIDDLE"), ("TILT IT", "DIVE TOO"),
+            ("BEST OF", "5 KICKS"))
+    TILT = False     # switched on only while you are the keeper (reading it takes time)
     NAME = "PENALTY"
     COLOR = 0x00E436
     ICON = [
@@ -46,7 +52,8 @@ class App:
         self.state = "title"
         self.t = 0
         self.you, self.cpu = [], []       # True = goal, False = no goal
-        self.best = ctx.high("penalty", "wins")
+        self.best = ctx.high("penalty", "wins")     # (wins are saved the moment you win)
+        ui.listen_to_all(self)
 
     # ---------------------------------------------------------------- helpers
     def rnd(self):
@@ -55,19 +62,20 @@ class App:
     def set_state(self, s):
         self.state = s
         self.t = 0
-
-    def keeper_x(self):
-        return 32
+        self.TILT = s in ("wait_kick", "save")
+        if s in ("title", "end"):
+            ui.listen_to_all(self)
 
     # ---------------------------------------------------------------- logic
     def update(self, ctx, inp, dt):
         self.t += dt
         s = self.state
+        if s != "end":
+            ui.follow(self, inp)
         if s == "title":
-            if inp.hit("A") or inp.hit("START") or inp.arcade.hit("B1"):
-                self.you, self.cpu = [], []
-                self.begin_shot()
-            elif inp.hit("B"):
+            if inp.hit("B") or inp.hit("A") or inp.hit("START") or inp.arcade.hit("B1"):
+                self.kick_off()
+            elif inp.hit("Y"):
                 return "menu"
         elif s == "aim":
             speed = 38 + 7 * len(self.you)               # pixels per second, faster each kick
@@ -76,7 +84,7 @@ class App:
                 self.aim, self.aim_dir = POST_R + 4, -1
             if self.aim < POST_L - 4:
                 self.aim, self.aim_dir = POST_L - 4, 1
-            if inp.hit("A") or inp.arcade.hit("B1"):
+            if inp.hit("B") or inp.hit("A") or inp.arcade.hit("B1"):
                 self.shoot(ctx)
         elif s == "fly":
             if self.t >= 0.5:
@@ -98,21 +106,25 @@ class App:
             if self.t > 1.4:
                 self.next_turn(ctx)
         elif s == "end":
-            if self.t > 1.5 and (inp.hit("A") or inp.hit("START")):
+            if self.t > 1.5 and (inp.hit("B") or inp.hit("A") or inp.hit("START") or inp.arcade.double("B1")):
+                ui.follow(self, inp)
+                self.kick_off()
+            elif self.t > 1.5 and inp.hit("Y"):
                 self.set_state("title")
-            elif self.t > 1.5 and inp.hit("B"):
-                return "menu"
         return None
 
     def read_dive(self, inp):
-        for pad in (inp.p1, inp.tilt):
-            if pad.hit("LEFT"):
-                return "LEFT"
-            if pad.hit("RIGHT"):
-                return "RIGHT"
-        if inp.p1.hit("UP") or inp.p1.hit("A"):
+        if inp.hit("LEFT") or inp.hit("L") or inp.tilt.hit("LEFT") or inp.arcade.hit("B1"):
+            return "LEFT"
+        if inp.hit("RIGHT") or inp.hit("R") or inp.tilt.hit("RIGHT") or inp.arcade.hit("B2"):
+            return "RIGHT"
+        if inp.hit("UP") or inp.hit("B") or inp.hit("A"):
             return "MID"
         return None
+
+    def kick_off(self):
+        self.you, self.cpu = [], []
+        self.begin_shot()
 
     def begin_shot(self):
         self.aim = 32.0
@@ -120,7 +132,10 @@ class App:
         self.set_state("aim")
 
     def shoot(self, ctx):
-        self.target = int(self.aim)
+        x = self.aim - self.aim_dir * (38 + 7 * len(self.you)) * LAG
+        x = min(x, 2 * (POST_R + 4) - x)           # it had just bounced off the side
+        x = max(x, 2 * (POST_L - 4) - x)
+        self.target = int(x)
         self.target_y = random.randint(BAR_Y + 3, LINE_Y - 4)
         # the computer keeper guesses: sometimes it reads your shot
         side = "LEFT" if self.target < 26 else ("RIGHT" if self.target > 38 else "MID")
@@ -128,7 +143,7 @@ class App:
             self.cpu_dive = side
         else:
             self.cpu_dive = ("LEFT", "MID", "RIGHT")[random.randint(0, 2)]
-        ctx.sound.beep(180, 60)
+        ctx.sound.tune([(16, 60)], "noise")
         self.set_state("fly")
 
     def finish_shot(self, ctx):
@@ -152,8 +167,8 @@ class App:
         self.set_state("wait_kick")
 
     def kick(self, ctx):
-        # ball flies faster every round: 0.9 s down to 0.38 s
-        self.travel = max(0.38, 0.9 - 0.08 * (self.rnd() - 1))
+        # ball flies faster every round
+        self.travel = max(FASTEST, 0.95 - 0.08 * (self.rnd() - 1))
         sides = ["LEFT", "MID", "RIGHT"]
         if self.early:                   # the striker saw you move: shoots the other way
             sides.remove(self.early)
@@ -170,7 +185,7 @@ class App:
         self.shot_side = side
         if random.random() < 0.08:       # even pros miss sometimes
             self.target = POST_L - 2 if side == "LEFT" else POST_R + 2
-        ctx.sound.beep(180, 60)
+        ctx.sound.tune([(16, 60)], "noise")
         self.set_state("save")
 
     def finish_save(self, ctx):
@@ -189,9 +204,9 @@ class App:
 
     def sound_result(self, ctx, good):
         if good:
-            ctx.sound.tune([(784, 80), (988, 80), (1175, 200)])
+            ctx.sound.ui("score")
         else:
-            ctx.sound.tune([(262, 120), (196, 240)])
+            ctx.sound.ui("error")
 
     def next_turn(self, ctx):
         y, c = sum(self.you), sum(self.cpu)
@@ -208,7 +223,9 @@ class App:
         self.won = sum(self.you) > sum(self.cpu)
         if self.won:
             ctx.set_high("penalty", ctx.high("penalty", "wins") + 1, "wins")
-            ctx.sound.tune([(523, 100), (659, 100), (784, 100), (1047, 100), (784, 100), (1047, 300)])
+            ctx.sound.ui("win")
+        else:
+            ctx.sound.ui("lose")
         self.best = ctx.high("penalty", "wins")
 
     # ---------------------------------------------------------------- drawing
@@ -229,11 +246,12 @@ class App:
         g.text("YOU", 1, 0, BLUE)
         g.text("CPU", 63, 0, 0xFF3030, align="right")
         g.text("{}-{}".format(sum(self.you), sum(self.cpu)), 32, 0, WHITE, align="center")
+        page = (max(1, len(self.you)) - 1) // 5 * 5      # sudden death: a fresh row of dots
         for k in range(5):
             for lst, x0 in ((self.you, 1), (self.cpu, 45)):
                 col = 0x303030
-                if k < len(lst):
-                    col = 0x00E436 if lst[k] else 0xFF2020
+                if page + k < len(lst):
+                    col = 0x00E436 if lst[page + k] else 0xFF2020
                 g.rect(x0 + k * 4, 7, 2, 2, col)
 
     def draw_keeper(self, g, dive, x_mid=32):
@@ -253,8 +271,8 @@ class App:
             g.text("PENALTY", 32, 35, 0x00E436, font=BIG, align="center")
             g.text("SHOOTOUT", 32, 44, WHITE, align="center")
             g.text("WINS {}".format(self.best), 32, 51, 0x808080, align="center")
-            if int(self.t * 2) % 2 == 0:
-                g.text("A = KICK OFF", 32, 58, 0xFFEC27, align="center")
+            if not ui.bare(ctx, g, "1=GO"):
+                ui.hint(g, "B=GO", "X=HELP")
             return
         if s == "end":
             won = self.won
@@ -263,7 +281,8 @@ class App:
             if won:
                 cup = ["aaaaaaa", "a7aaaaa", ".aaaaa.", "..aaa..", "...a...", "..aaa..", ".aaaaa."]
                 g.icon(cup, 25, 33, 2)
-            hint(g, "A=AGAIN", "B=MENU")
+            if not ui.bare(ctx, g, "1 TWICE=AGAIN"):
+                ui.hint(g, "B=AGAIN", "Y=TITLE")
             return
         self.draw_pitch(g)
         self.draw_score(g)
@@ -278,7 +297,11 @@ class App:
             if s == "aim":
                 ax = int(self.aim)
                 g.rect(ax, BAR_Y + 2, 1, LINE_Y - BAR_Y - 2, 0xFFEC27)
-                g.text("A = SHOOT", 32, 58, 0xFFEC27, align="center")
+                if len(self.cpu) >= 5 and self.t < 1.5:
+                    g.rect(0, 33, 64, 9, 0)
+                    g.text("SUDDEN DEATH!", 32, 35, 0xFF4040, align="center")
+                if not ui.bare(ctx, g, "1 = SHOOT"):
+                    g.text("B = SHOOT", 32, 58, 0xFFEC27, align="center")
                 g.icon(STRIKER, bx - 6, by - 5)
             else:
                 f = min(1, self.t / 0.5) if s == "fly" else 1
@@ -293,7 +316,10 @@ class App:
                 run = min(1, self.t / max(0.1, self.kick_at))
                 g.icon(CPU_STRIKER, bx - 14 + int(8 * run), by - 5)
                 g.icon(BALL, bx - 1, by - 1)
-                g.text("GET READY", 32, 58, 0x909090, align="center")
+                if self.early:
+                    g.text("TOO EARLY!", 32, 58, 0xFF4040, align="center")
+                else:
+                    g.text("DIVE ON !  < ^ >", 32, 58, 0xFFEC27, align="center")
             else:
                 f = min(1, self.t / self.travel) if s == "save" else 1
                 bx = int(SPOT[0] + (self.target - SPOT[0]) * f)

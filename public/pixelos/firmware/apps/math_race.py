@@ -1,8 +1,10 @@
 # math_race.py - MATH RACE: Dad vs Bohdi, same question, fastest right answer scores.
 #
 # Each player answers on their OWN controller (X top, Y left, A right, B bottom).
-# A wrong answer locks you out until the next question. First to 10 wins.
-# Setup screen: UP/DOWN pick a line, LEFT/RIGHT change it, A on START!
+# A wrong answer locks you out until the next question, and the other player gets 8 more
+# seconds at most. First to 10 wins.
+# Setup screen: UP/DOWN pick a line, LEFT/RIGHT (or L/R, or A) change it, START = go
+# (or B on START!). B on another line = next line. Y = menu.
 # Handicap: Dad has to wait 1-3 seconds before he can answer, or Bohdi starts with points.
 import random
 from pixelos import mathq, ui
@@ -10,14 +12,18 @@ from pixelos.font import BIG
 from pixelos.gfx import WHITE, BLUE, YELLOW
 
 ROUND_SECONDS = 20
+LAST_SECONDS = 8      # time left once one player is locked out
+TOO_SOON = 0.25       # s: nobody can read that fast, so it was a press for the last question
 LEVELS = (("EASY", 1), ("MEDIUM", 4), ("HARD", 8))
 TARGETS = (5, 10, 15)
 HANDICAPS = (("EVEN", 0, 0), ("DAD 1S", 1000, 0), ("DAD 2S", 2000, 0),
-             ("DAD 3S", 3000, 0), ("BOHDI +2", 0, 2), ("BOHDI +4", 0, 4))
+             ("DAD 3S", 3000, 0), ("{} +2", 0, 2), ("{} +4", 0, 4))   # {} = your name
 ROWS = ("TYPE", "TO", "LEVEL", "HCAP", "DAD", "START!")
 
 
 class App:
+    HELP = (("X Y A B", "ANSWER"), ("FASTEST", "+1"), ("WRONG", "LOCKED"), ("YOU NEED", "2 PADS"))
+    ARCADE = False     # the big buttons do nothing here, so don't spend time on them
     NAME = "MATH RACE"
     COLOR = 0xFFC000
     ICON = [
@@ -47,9 +53,13 @@ class App:
             self.opt.setdefault(k, v)
         self.t = 0
         self.flash = None
+        self.msg = None
+
+    def me(self, ctx):
+        return (ctx.settings.get("name") or "BOHDI")[:6]
 
     def names(self, ctx):
-        me = (ctx.settings.get("name") or "BOHDI")[:6]
+        me = self.me(ctx)
         dad = self.opt["dad"]
         return {dad: "DAD", (1 if dad == 2 else 2): me}
 
@@ -58,21 +68,29 @@ class App:
         self.t += dt
         if self.state == "setup":
             return self.update_setup(ctx, inp)
+        if self.state == "count":
+            n = int(self.t / ui.COUNT_STEP)
+            if n >= 3:
+                self.next_round(ctx)
+            elif n >= self.count:
+                self.count = n + 1
+                ctx.sound.ui("error")
+            return None
         if self.state == "ask":
-            return self.update_ask(ctx, inp)
+            return self.update_ask(ctx, inp, dt)
         if self.state == "between":
             if self.t > 1.6:
                 if self.race.winner():
                     self.state = "won"
                     self.t = 0
-                    ctx.sound.tune([(523, 120), (659, 120), (784, 120), (1047, 360)])
+                    ctx.sound.ui("win")
                 else:
                     self.next_round(ctx)
         elif self.state == "won":
-            if self.t > 1.5 and (inp.hit("A") or inp.hit("START")):
+            if self.t > 1.5 and (inp.hit("B") or inp.hit("A") or inp.hit("START")):
+                self.begin(ctx)
+            elif self.t > 1.5 and inp.hit("Y"):
                 self.state = "setup"
-            elif self.t > 1.5 and inp.hit("B"):
-                return "menu"
         return None
 
     def update_setup(self, ctx, inp):
@@ -81,9 +99,13 @@ class App:
             self.row = (self.row + 1) % len(ROWS)
         if inp.rep("UP"):
             self.row = (self.row - 1) % len(ROWS)
-        d = 1 if inp.rep("RIGHT") else (-1 if inp.rep("LEFT") else 0)
+        start_row = ROWS[self.row] == "START!"
+        d = 1 if inp.rep("RIGHT") or inp.hit("R") or (inp.hit("A") and not start_row) else \
+            (-1 if inp.rep("LEFT") or inp.hit("L") else 0)
+        if self.msg and inp.any_pad_hit():
+            self.msg = None
         if d:
-            ctx.sound.beep(700, 25)
+            ctx.sound.ui("change", 2 * d)
             key = ROWS[self.row]
             if key == "TYPE":
                 o["cat"] = (o["cat"] + d) % len(mathq.RACE_CATS)
@@ -95,13 +117,21 @@ class App:
                 o["hcap"] = (o["hcap"] + d) % len(HANDICAPS)
             elif key == "DAD":
                 o["dad"] = 1 if o["dad"] == 2 else 2
-        if (inp.hit("A") and ROWS[self.row] == "START!") or inp.hit("START"):
+        if (start_row and (inp.hit("B") or inp.hit("A"))) or inp.hit("START"):
             self.begin(ctx)
         elif inp.hit("B"):
+            self.row += 1
+            ctx.sound.ui("move")
+        elif inp.hit("Y"):
             return "menu"
         return None
 
     def begin(self, ctx):
+        n = ui.missing_pad(ctx)
+        if n:
+            self.msg, self.state = "PLUG IN PAD {}".format(n), "setup"
+            ctx.sound.ui("error")
+            return
         o = self.opt
         _, delay, head = HANDICAPS[o["hcap"]]
         self.race = mathq.Race(TARGETS[o["to"]], o["dad"], delay, head)
@@ -109,7 +139,8 @@ class App:
         self.d = LEVELS[o["lvl"]][1]
         self.round = 0
         ctx.store.save()          # remember the setup for next time
-        self.next_round(ctx)
+        self.state = "count"
+        self.t = self.count = 0
 
     def next_round(self, ctx):
         kind = self.kinds[random.randint(0, len(self.kinds) - 1)]
@@ -119,27 +150,32 @@ class App:
         self.out = {1: None, 2: None}      # wrong picks, per player
         self.state = "ask"
         self.t = 0
+        self.left = ROUND_SECONDS
         self.flash = None
-        ctx.sound.beep(880, 40)
+        ctx.sound.ui("select")
 
-    def update_ask(self, ctx, inp):
+    def update_ask(self, ctx, inp, dt):
         r = self.race
+        self.left -= dt
+        if self.t < TOO_SOON:
+            return
         for player, pad in ((1, inp.p1), (2, inp.p2)):
             pick = ui.button_for(pad)
             if pick is None:
                 continue
             res = r.buzz(player, pick, ctx.now)
             if res == "score":
-                ctx.sound.tune([(784, 70), (1047, 140)])
+                ctx.sound.ui("score")
                 self.flash = player
             elif res == "wrong":
                 self.out[player] = pick
-                ctx.sound.tune([(200, 150)])
+                self.left = min(self.left, LAST_SECONDS)
+                ctx.sound.ui("error")
             elif res == "wait":
-                ctx.sound.beep(120, 40)
+                ctx.sound.ui("tick")
             if r.done:
                 break
-        if not r.done and self.t > ROUND_SECONDS:
+        if not r.done and self.left <= 0:
             r.timeout()
         if r.done:
             self.state = "between"
@@ -156,6 +192,13 @@ class App:
         r = self.race
         names = self.names(ctx)
         col = {1: BLUE, 2: YELLOW}
+        if self.state == "count":
+            g.text(names[1], 32, 4, col[1], font=BIG, align="center")
+            g.text("VS", 32, 14, WHITE, align="center")
+            ui.count_in(g, self.t, 26)
+            g.text(names[2], 32, 47, col[2], font=BIG, align="center")
+            g.text("FIRST TO {}".format(r.target), 32, 58, 0x909090, align="center")
+            return
         # split-screen score: P1 left in blue, P2 right in yellow, bars grow toward the middle
         g.text("{} {}".format(names[1][:5], r.scores[0]), 0, 0, col[1])
         g.text("{} {}".format(r.scores[1], names[2][:5]), 64, 0, col[2], align="right")
@@ -179,12 +222,12 @@ class App:
                 g.text("LOCKED", x, y, 0x804040, align="left" if p == 1 else "right")
         if wait > 0 and self.state == "ask":
             g.bar(33 if dad == 2 else 0, 55, 31, 2, wait, 0xFF6000)
-        left = 1 - self.t / ROUND_SECONDS if self.state == "ask" else 0
+        left = self.left / ROUND_SECONDS if self.state == "ask" else 0
         g.bar(0, 62, 64, 2, left, 0x404040, back=0)
         if self.state == "between":
             if r.round_winner:
                 c = col[r.round_winner]
-                g.box(0, 0, 64, 64, c) if (ctx.now // 120) % 2 else None
+                g.box(0, 9, 64, 55, c) if (ctx.now // 120) % 2 else None
                 g.text("+1 " + names[r.round_winner], 32, 56, c, align="center")
             else:
                 g.text("NOBODY!", 32, 56, 0x909090, align="center")
@@ -193,9 +236,9 @@ class App:
         o = self.opt
         g.text("MATH RACE", 32, 0, 0xFFC000, font=BIG, align="center")
         vals = (mathq.RACE_CATS[o["cat"]][0], str(TARGETS[o["to"]]), LEVELS[o["lvl"]][0],
-                HANDICAPS[o["hcap"]][0], "P{}".format(o["dad"]), "")
+                HANDICAPS[o["hcap"]][0].format(self.me(ctx)), "P{}".format(o["dad"]), "")
         for i, key in enumerate(ROWS):
-            y = 10 + i * 8
+            y = 9 + i * 8
             sel = i == self.row
             if sel:
                 g.rect(0, y - 1, 64, 7, 0x002050)
@@ -204,6 +247,13 @@ class App:
                 continue
             g.text(key, 1, y, WHITE if sel else 0x808080)
             g.text(vals[i], 63, y, 0xFFEC27 if sel else 0xA0A0A0, align="right")
+
+        if ui.bare(ctx, g, "PLUG IN 2 PADS"):
+            pass
+        elif self.msg:
+            g.text(self.msg, 32, 58, 0xFF4040, align="center")
+        else:
+            ui.hint(g, "A=CHANGE", "X=HELP")
 
     def draw_won(self, ctx, g):
         r = self.race
@@ -220,4 +270,4 @@ class App:
             x = (k * 37 + int(self.t * 25) * (k % 3 + 1)) % 64
             y = (k * 11 + int(self.t * 40)) % 64
             g.px(x, y, (0xFF004D, 0x00E436, 0x29ADFF, 0xFFEC27)[k % 4])
-        ui.hint(g, "A=AGAIN", "B=MENU")
+        ui.hint(g, "B=AGAIN", "Y=SETUP")

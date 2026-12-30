@@ -1,0 +1,440 @@
+[
+ {
+  "name": "clock",
+  "src": "/pixel-clock/guide/clock.webp",
+  "app": "clock",
+  "caption": "The clock."
+ },
+ {
+  "name": "clock-alarm-on",
+  "src": "/pixel-clock/guide/clock-alarm-on.webp",
+  "app": "clock",
+  "caption": "The alarm is on. The time it rings is at the bottom."
+ },
+ {
+  "name": "alarm-switched-on",
+  "src": "/pixel-clock/guide/alarm-switched-on.webp",
+  "app": "clock",
+  "caption": "Tap big button 1: alarm on. Tap it again: alarm off."
+ },
+ {
+  "name": "clock-brightness",
+  "src": "/pixel-clock/guide/clock-brightness.webp",
+  "app": "clock",
+  "caption": "UP and DOWN change the brightness."
+ },
+ {
+  "name": "clock-volume",
+  "src": "/pixel-clock/guide/clock-volume.webp",
+  "app": "clock",
+  "caption": "L and R change the volume."
+ },
+ {
+  "name": "set-alarm",
+  "src": "/pixel-clock/guide/set-alarm.webp",
+  "app": "clock",
+  "caption": "Set the alarm: tap big button 1 twice. 1 = hour, 2 = minutes, both = done."
+ },
+ {
+  "name": "set-alarm-pad",
+  "src": "/pixel-clock/guide/set-alarm-pad.webp",
+  "app": "clock",
+  "caption": "With a controller: d-pad and L R change the time, B saves, Y cancels."
+ },
+ {
+  "name": "set-alarm-off",
+  "src": "/pixel-clock/guide/set-alarm-off.webp",
+  "app": "clock",
+  "caption": "A switches the alarm on or off here."
+ },
+ {
+  "name": "ringing",
+  "src": "/pixel-clock/guide/ringing.webp",
+  "app": "clock",
+  "caption": "Wake up! Big button 1 = snooze, 2 = off."
+ },
+ {
+  "name": "snoozing",
+  "src": "/pixel-clock/guide/snoozing.webp",
+  "app": "clock",
+  "caption": "Snoozing for 9 minutes. Big button 2 = off for today."
+ },
+ {
+  "name": "good-morning",
+  "src": "/pixel-clock/guide/good-morning.webp",
+  "app": "clock",
+  "caption": "Alarm off. It rings again tomorrow."
+ },
+ {
+  "name": "clock-picture",
+  "src": "/pixel-clock/guide/clock-picture.webp",
+  "app": "clock",
+  "caption": "Your own picture behind the clock."
+ },
+ {
+  "name": "clock-help-1",
+  "src": "/pixel-clock/guide/clock-help-1.webp",
+  "app": "clock",
+  "caption": "X = help, page 1."
+ },
+ {
+  "name": "clock-help-2",
+  "src": "/pixel-clock/guide/clock-help-2.webp",
+  "app": "clock",
+  "caption": "X = help, page 2."
+ },
+ {
+  "name": "menu",
+  "src": "/pixel-clock/guide/menu.webp",
+  "app": "menu",
+  "caption": "The menu. LEFT and RIGHT pick, B opens, Y goes back to the clock."
+ },
+ {
+  "name": "menu-snake",
+  "src": "/pixel-clock/guide/menu-snake.webp",
+  "app": "menu",
+  "caption": "Pick an app: this is SNAKE."
+ },
+ {
+  "name": "menu-no-pads",
+  "src": "/pixel-clock/guide/menu-no-pads.webp",
+  "app": "menu",
+  "caption": "No controllers? Big button 1 opens, 2 goes to the next app."
+ },
+ {
+  "name": "menu-help",
+  "src": "/pixel-clock/guide/menu-help.webp",
+  "app": "menu",
+  "caption": "X = help."
+ },
+ {
+  "name": "snake-title",
+  "src": "/pixel-clock/guide/snake-title.webp",
+  "app": "snake",
+  "caption": "LEFT and RIGHT: 1 or 2 players. L and R: slow, normal, fast. B = go."
+ },
+ {
+  "name": "snake-ready",
+  "src": "/pixel-clock/guide/snake-ready.webp",
+  "app": "snake",
+  "caption": "3, 2, 1... press an arrow to choose your first turn."
+ },
+ {
+  "name": "snake-play",
+  "src": "/pixel-clock/guide/snake-play.webp",
+  "app": "snake",
+  "caption": "Two players: blue against yellow. An apple = 1 point."
+ },
+ {
+  "name": "snake-play-1p",
+  "src": "/pixel-clock/guide/snake-play-1p.webp",
+  "app": "snake",
+  "caption": "One player: eat and grow. Hold A to go faster."
+ },
+ {
+  "name": "snake-crash",
+  "src": "/pixel-clock/guide/snake-crash.webp",
+  "app": "snake",
+  "caption": "If the other snake crashes you get 3 points."
+ },
+ {
+  "name": "snake-pause",
+  "src": "/pixel-clock/guide/snake-pause.webp",
+  "app": "snake",
+  "caption": "START = pause. START again = keep playing."
+ },
+ {
+  "name": "snake-quit",
+  "src": "/pixel-clock/guide/snake-quit.webp",
+  "app": "snake",
+  "caption": "SELECT = leave. Press SELECT again to really go."
+ },
+ {
+  "name": "snake-help",
+  "src": "/pixel-clock/guide/snake-help.webp",
+  "app": "snake",
+  "caption": "How to play SNAKE."
+ },
+ {
+  "name": "snake-end",
+  "src": "/pixel-clock/guide/snake-end.webp",
+  "app": "snake",
+  "caption": "First to 20 points wins."
+ },
+ {
+  "name": "snake-end-1p",
+  "src": "/pixel-clock/guide/snake-end-1p.webp",
+  "app": "snake",
+  "caption": "Game over. B = again, Y = title."
+ },
+ {
+  "name": "penalty-title",
+  "src": "/pixel-clock/guide/penalty-title.webp",
+  "app": "penalty",
+  "caption": "PENALTY SHOOTOUT: you against the computer."
+ },
+ {
+  "name": "penalty-play",
+  "src": "/pixel-clock/guide/penalty-play.webp",
+  "app": "penalty",
+  "caption": "Shoot! Press B when the yellow line is where you want the ball."
+ },
+ {
+  "name": "penalty-goal",
+  "src": "/pixel-clock/guide/penalty-goal.webp",
+  "app": "penalty",
+  "caption": "Did it go in?"
+ },
+ {
+  "name": "penalty-keeper",
+  "src": "/pixel-clock/guide/penalty-keeper.webp",
+  "app": "penalty",
+  "caption": "Now you are the keeper. Wait for the kick, then dive."
+ },
+ {
+  "name": "penalty-save",
+  "src": "/pixel-clock/guide/penalty-save.webp",
+  "app": "penalty",
+  "caption": "The ball is coming: LEFT, RIGHT or UP!"
+ },
+ {
+  "name": "penalty-pause",
+  "src": "/pixel-clock/guide/penalty-pause.webp",
+  "app": "penalty",
+  "caption": "START = pause."
+ },
+ {
+  "name": "penalty-help",
+  "src": "/pixel-clock/guide/penalty-help.webp",
+  "app": "penalty",
+  "caption": "How to play PENALTY."
+ },
+ {
+  "name": "penalty-end",
+  "src": "/pixel-clock/guide/penalty-end.webp",
+  "app": "penalty",
+  "caption": "The end. B = again, Y = title."
+ },
+ {
+  "name": "math-climb-title",
+  "src": "/pixel-clock/guide/math-climb-title.webp",
+  "app": "math_climb",
+  "caption": "MATH CLIMB: how high can you climb?"
+ },
+ {
+  "name": "math-climb-play",
+  "src": "/pixel-clock/guide/math-climb-play.webp",
+  "app": "math_climb",
+  "caption": "Press the button in the same spot as the answer. L and R are your two helps."
+ },
+ {
+  "name": "math-climb-right",
+  "src": "/pixel-clock/guide/math-climb-right.webp",
+  "app": "math_climb",
+  "caption": "Right! One level up."
+ },
+ {
+  "name": "math-climb-wrong",
+  "src": "/pixel-clock/guide/math-climb-wrong.webp",
+  "app": "math_climb",
+  "caption": "Oops. You see the right answer, and lose a heart."
+ },
+ {
+  "name": "math-climb-pause",
+  "src": "/pixel-clock/guide/math-climb-pause.webp",
+  "app": "math_climb",
+  "caption": "START = pause."
+ },
+ {
+  "name": "math-climb-help",
+  "src": "/pixel-clock/guide/math-climb-help.webp",
+  "app": "math_climb",
+  "caption": "How to play MATH CLIMB."
+ },
+ {
+  "name": "math-climb-end",
+  "src": "/pixel-clock/guide/math-climb-end.webp",
+  "app": "math_climb",
+  "caption": "Game over. B = again, Y = title."
+ },
+ {
+  "name": "math-race-title",
+  "src": "/pixel-clock/guide/math-race-title.webp",
+  "app": "math_race",
+  "caption": "MATH RACE: UP and DOWN pick a line, A changes it, START goes."
+ },
+ {
+  "name": "math-race-ready",
+  "src": "/pixel-clock/guide/math-race-ready.webp",
+  "app": "math_race",
+  "caption": "Get ready..."
+ },
+ {
+  "name": "math-race-play",
+  "src": "/pixel-clock/guide/math-race-play.webp",
+  "app": "math_race",
+  "caption": "Same question for both. The fastest right answer scores."
+ },
+ {
+  "name": "math-race-point",
+  "src": "/pixel-clock/guide/math-race-point.webp",
+  "app": "math_race",
+  "caption": "A point!"
+ },
+ {
+  "name": "math-race-pause",
+  "src": "/pixel-clock/guide/math-race-pause.webp",
+  "app": "math_race",
+  "caption": "START = pause."
+ },
+ {
+  "name": "math-race-help",
+  "src": "/pixel-clock/guide/math-race-help.webp",
+  "app": "math_race",
+  "caption": "How to play MATH RACE."
+ },
+ {
+  "name": "math-race-end",
+  "src": "/pixel-clock/guide/math-race-end.webp",
+  "app": "math_race",
+  "caption": "We have a winner. B = again, Y = setup."
+ },
+ {
+  "name": "paint-title",
+  "src": "/pixel-clock/guide/paint-title.webp",
+  "app": "paint",
+  "caption": "PIXEL PAINT opens with the most important buttons."
+ },
+ {
+  "name": "paint-play",
+  "src": "/pixel-clock/guide/paint-play.webp",
+  "app": "paint",
+  "caption": "A picture made with fill, boxes, lines and stamps."
+ },
+ {
+  "name": "paint-tools",
+  "src": "/pixel-clock/guide/paint-tools.webp",
+  "app": "paint",
+  "caption": "B = colors and tools. Pick one and press B."
+ },
+ {
+  "name": "paint-stamp",
+  "src": "/pixel-clock/guide/paint-stamp.webp",
+  "app": "paint",
+  "caption": "The stamps: A = next stamp."
+ },
+ {
+  "name": "paint-pause",
+  "src": "/pixel-clock/guide/paint-pause.webp",
+  "app": "paint",
+  "caption": "START or Y = the menu. Your picture is saved by itself."
+ },
+ {
+  "name": "paint-pictures",
+  "src": "/pixel-clock/guide/paint-pictures.webp",
+  "app": "paint",
+  "caption": "MY PICTURES: room for six. B opens one, A erases it."
+ },
+ {
+  "name": "paint-erase",
+  "src": "/pixel-clock/guide/paint-erase.webp",
+  "app": "paint",
+  "caption": "It always asks before it erases."
+ },
+ {
+  "name": "paint-help-1",
+  "src": "/pixel-clock/guide/paint-help-1.webp",
+  "app": "paint",
+  "caption": "How to use PIXEL PAINT, page 1."
+ },
+ {
+  "name": "paint-help-2",
+  "src": "/pixel-clock/guide/paint-help-2.webp",
+  "app": "paint",
+  "caption": "How to use PIXEL PAINT, page 2."
+ },
+ {
+  "name": "synth-title",
+  "src": "/pixel-clock/guide/synth-title.webp",
+  "app": "synth",
+  "caption": "SYNTH: every note fits, so nothing sounds wrong."
+ },
+ {
+  "name": "synth-play-1p",
+  "src": "/pixel-clock/guide/synth-play-1p.webp",
+  "app": "synth",
+  "caption": "One player. The dots at the bottom are the recorded loop."
+ },
+ {
+  "name": "synth-play-2p",
+  "src": "/pixel-clock/guide/synth-play-2p.webp",
+  "app": "synth",
+  "caption": "Two players: each has their own sound."
+ },
+ {
+  "name": "synth-record",
+  "src": "/pixel-clock/guide/synth-record.webp",
+  "app": "synth",
+  "caption": "Big button 2 = record."
+ },
+ {
+  "name": "synth-no-pads",
+  "src": "/pixel-clock/guide/synth-no-pads.webp",
+  "app": "synth",
+  "caption": "No controllers: big button 1 = note up, 2 = note down."
+ },
+ {
+  "name": "synth-pause",
+  "src": "/pixel-clock/guide/synth-pause.webp",
+  "app": "synth",
+  "caption": "START = pause (Y is a note in here)."
+ },
+ {
+  "name": "synth-help-1",
+  "src": "/pixel-clock/guide/synth-help-1.webp",
+  "app": "synth",
+  "caption": "How to play SYNTH, page 1."
+ },
+ {
+  "name": "synth-help-2",
+  "src": "/pixel-clock/guide/synth-help-2.webp",
+  "app": "synth",
+  "caption": "How to play SYNTH, page 2."
+ },
+ {
+  "name": "synth-help-3",
+  "src": "/pixel-clock/guide/synth-help-3.webp",
+  "app": "synth",
+  "caption": "How to play SYNTH, page 3."
+ },
+ {
+  "name": "settings",
+  "src": "/pixel-clock/guide/settings.webp",
+  "app": "settings",
+  "caption": "SETTINGS: UP and DOWN pick, A changes, Y saves and goes back."
+ },
+ {
+  "name": "settings-bottom",
+  "src": "/pixel-clock/guide/settings-bottom.webp",
+  "app": "settings",
+  "caption": "R jumps to the bottom, L to the top."
+ },
+ {
+  "name": "name-editor",
+  "src": "/pixel-clock/guide/name-editor.webp",
+  "app": "settings",
+  "caption": "Your name: UP and DOWN change the letter, B saves."
+ },
+ {
+  "name": "settings-help-1",
+  "src": "/pixel-clock/guide/settings-help-1.webp",
+  "app": "settings",
+  "caption": "X = help, page 1."
+ },
+ {
+  "name": "settings-help-2",
+  "src": "/pixel-clock/guide/settings-help-2.webp",
+  "app": "settings",
+  "caption": "X = help, page 2."
+ }
+]

@@ -1,6 +1,6 @@
 # menu.py - the launcher: a big icon carousel.
-#   LEFT/RIGHT (or arcade button 2) = next app     A / START (or arcade button 1) = play
-#   B = back to the clock
+#   LEFT/RIGHT or L/R (or arcade button 2) = next app     B / A / START (or arcade button 1) = open
+#   Y / SELECT (or arcade button 1 twice) = back to the clock     X = help
 from pixelos.gfx import WHITE, GREY
 
 UNKNOWN_ICON = ["................"] * 4 + [
@@ -10,6 +10,8 @@ UNKNOWN_ICON = ["................"] * 4 + [
 
 class Menu:
     NAME = "MENU"
+    HELP = (("LEFT RIGHT", "NEXT"), ("L R", "NEXT"), ("B", "OPEN"), ("Y", "CLOCK"),
+            ("TOP 1", "OPEN"), ("TOP 2", "NEXT"), ("TOP 1 X2", "CLOCK"))
 
     def __init__(self):
         self.i = 0
@@ -39,23 +41,24 @@ class Menu:
         self.slide = 34 * d
         self.scroll = 0
         self.t = 0
-        ctx.sound.beep(660 if d > 0 else 550, 30)
+        ctx.sound.ui("move", 2 * d)
 
     def update(self, ctx, inp, dt):
         self.t += dt
         if self.slide:
             self.slide = int(self.slide * 0.55)
-        if inp.rep("RIGHT") or inp.arcade.hit("B2"):
+        if inp.rep("RIGHT") or inp.rep("R") or inp.arcade.hit("B2"):
             self.move(ctx, 1)
-        elif inp.rep("LEFT"):
+        elif inp.rep("LEFT") or inp.rep("L"):
             self.move(ctx, -1)
-        if inp.hit("A") or inp.hit("START") or inp.arcade.hit("B1"):
+        if inp.hit("B") or inp.hit("A") or inp.hit("START") or inp.arcade.tap("B1"):
             name = self.current(ctx)
             if name:
-                ctx.sound.tune([(784, 50), (1047, 90)])
-                return name
-        if inp.hit("B"):
+                return name                # the kernel plays the start sound
+        if inp.hit("Y") or inp.hit("SELECT") or inp.arcade.double("B1"):
             return "clock"
+        if inp.hit("X"):
+            return "help"
 
     def draw(self, ctx):
         g = ctx.gfx
@@ -95,4 +98,6 @@ class Menu:
         x0 = 32 - dw // 2
         for k in range(n):
             g.rect(x0 + 4 * k, 55, 2, 2, color if k == self.i else 0x303030)
-        g.text("A=PLAY", 32, 59, 0x909090, align="center")
+        pad = ctx.connected(1) or ctx.connected(2)      # none? then the big buttons do it
+        g.text("B=OPEN" if pad else "1=OPEN", 1, 59, 0x909090)
+        g.text("Y=CLOCK" if pad else "2=NEXT", 63, 59, 0x909090, align="right")

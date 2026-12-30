@@ -1,6 +1,6 @@
 # kernel.py - the heart of PixelOS: runs one app at a time, ~30 times a second.
 #
-# Every frame:  read buttons -> check the alarm -> check the "back to menu" chord
+# Every frame:  read buttons -> check the alarm -> START / SELECT (pause panel, see pause.py)
 #               -> app.update() -> app.draw() -> sound -> show the frame -> wait.
 # Apps are only loaded (imported) when you launch them, and thrown away (plus
 # gc.collect()) when you leave, so only one app uses memory at a time.
@@ -10,12 +10,13 @@ import sys
 import time
 
 FPS = 30
-FIRST = ("clock", "math_climb", "math_race", "snake", "penalty", "paint", "settings")
-BRIGHT_LEVELS = (0.05, 0.10, 0.17, 0.25, 0.35)   # brightness 1..5 (0.35 keeps the 3 A supply happy)
-NIGHT_LEVEL = 0.10
+FIRST = ("clock", "math_climb", "math_race", "snake", "penalty", "paint", "synth", "settings")
+BRIGHT_LEVELS = (0.13, 0.19, 0.25, 0.30, 0.35)   # each one is one step of the panel (gfx.STEP); brightness 1..5 (0.35 keeps the 3 A supply happy)
+NIGHT_LEVEL = 0.25     # 0.10 has too few brightness steps: the picture shakes
+NOT_PLAYING = ("title", "setup", "over", "end", "won")   # self.state: START belongs to the app
 CORE_MODULES = ("apps", "pixelos", "pixelos.gfx", "pixelos.font", "pixelos.kernel", "pixelos.menu",
                 "pixelos.inputs", "pixelos.sound", "pixelos.store", "pixelos.alarm", "pixelos.timekeep",
-                "pixelos.hw", "pixelos.wiipad", "pixelos.startup")
+                "pixelos.pause", "pixelos.hw", "pixelos.wiipad", "pixelos.startup")
 
 
 if hasattr(time, "monotonic_ns"):
@@ -74,7 +75,7 @@ class ErrorApp:
         self.lines = wrap((name + ": " + repr(err)).upper(), 16)[:8]
 
     def start(self, ctx):
-        ctx.sound.tune([(300, 120), (200, 250)])
+        ctx.sound.ui("error")
 
     def update(self, ctx, inp, dt):
         if inp.any_hit():
@@ -100,6 +101,11 @@ class OS:
         self.switches = []      # history, for tests
         self.discover()
         from pixelos.menu import Menu
+        from pixelos import pause
+        self.pause = pause
+        self.panel = None       # the pause panel / help card, while it is open
+        self.lost_ms = 0        # time spent paused: games never notice it
+        self.set_alarm = False  # SETTINGS asked the clock for the SET ALARM screen
         self.menu = Menu()
 
     # ---- finding and loading apps ----
@@ -149,16 +155,77 @@ class OS:
                     pass
         self._before = set(sys.modules.keys())
 
+    def stop_app(self):
+        """The app may want to save something (Pixel Paint saves your picture)."""
+        stop = getattr(self.app, "stop", None)
+        if stop is not None:
+            try:
+                stop(self.ctx)
+            except Exception as e:
+                print("stop:", e)
+
+    # ---- pause panel ----
+    def own_buttons(self):
+        """The clock, the menu, settings and error screens use START and SELECT themselves."""
+        return self.cur in ("clock", "menu", "error") or getattr(self.app, "OWN_BUTTONS", False)
+
+    def open_panel(self, quit=False, help_=False):
+        self.panel = self.pause.Panel(self.app, self.own_buttons(), quit, help_)
+        self.panel.open(self.ctx)
+        self.paused_at = self.ctx.now
+        self.inputs.consume_all()
+        hook = getattr(self.app, "paused", None)
+        if hook:
+            hook(self.ctx)
+        self.sound.ui("pause")         # after the hook: SYNTH gives the speaker back there
+
+    def close_panel(self):
+        self.panel = None
+        self.inputs.consume_all()
+        hook = getattr(self.app, "resumed", None)
+        if hook:
+            hook(self.ctx)
+
+    def step_panel(self, now):
+        r = self.panel.update(self.ctx, self.inputs)
+        if r is None:
+            return
+        if r == "quit":
+            self.switch("menu")
+            return
+        app = self.app
+        self.close_panel()
+        if not self.own_buttons():
+            self.lost_ms = now - self.paused_at
+        if r != "resume":
+            r = app.pause_pick(self.ctx, r)
+            if r:
+                self.switch(r)
+
+    def panel_button(self):
+        """START, SELECT and X, the same in every app. True = a panel opened."""
+        inp = self.inputs
+        if self.own_buttons():
+            return False
+        if getattr(self.app, "state", None) in NOT_PLAYING:
+            if inp.hit("SELECT"):
+                self.switch("menu")
+                return True
+            if inp.hit("X") and getattr(self.app, "HELP", None):
+                self.open_panel(help_=True)
+                return True
+            return False
+        if inp.hit("START") or inp.hit("SELECT"):
+            self.open_panel(quit=inp.hit("SELECT"))
+            return True
+        return False
+
     def switch(self, name):
         old = self.cur
-        if self.app is not None:
-            stop = getattr(self.app, "stop", None)
-            if stop is not None:
-                try:
-                    stop(self.ctx)
-                except Exception as e:
-                    print("stop:", e)
+        self.panel = None
+        self.stop_app()
         self.app = None
+        self.lost_ms = 0
         if old not in (None, "menu"):
             self._unload(old)
         gc.collect()
@@ -183,6 +250,9 @@ class OS:
             app.start(self.ctx)
         except Exception as e:
             self._crash(e)
+        # last, because loading an app cuts off any sound. An app that made its own sound keeps it.
+        if old is not None and not self.alarm.ringing and self.sound.until == 0:
+            self.sound.ui("back" if name in ("menu", "clock") else "start")
         print("app:", name, "free RAM:", gc.mem_free() if hasattr(gc, "mem_free") else "?")
 
     def _crash(self, e):
@@ -213,50 +283,124 @@ class OS:
                 level = min(level, NIGHT_LEVEL)
         return level
 
+    def alarm_busy(self):
+        """Ringing, or being set: buttons come first."""
+        return self.alarm.ringing or getattr(self.app, "setting", False)
+
     def step(self, now, dt):
         ctx = self.ctx
         hw = self.hw
         if hw is not None:
-            p1, p2 = hw.read_pads(now)
-            self.inputs.feed(now, p1, p2, hw.read_arcade(now), hw.read_accel(now))
+            # the clock face doesn't need fast controllers: a calmer bus = a calmer picture
+            # (controllers are read last, right before they are used)
+            playing = self.panel is None
+            arc = hw.read_arcade(now, 0 if getattr(self.app, "ARCADE", True) or not playing else 500)
+            acc = hw.read_accel(now, 50 if getattr(self.app, "TILT", False) and playing else 1000)
+            p1, p2 = hw.read_pads(now, 50 if self.cur == "clock" and not self.alarm_busy() else 0,
+                                  getattr(self.app, "one_pad", None) if playing else None)
+            self.inputs.feed(now, p1, p2, arc, acc)
         else:
             self.inputs.feed(now)
         t = self.timekeeper.now(now)
-        ctx.t, ctx.now, ctx.frame = t, now, self.frame
+        ctx.t, ctx.frame = t, self.frame
+        ctx.now = now - self.lost_ms if self.panel is None or self.own_buttons() else self.paused_at
         self.sound.update(now)
 
         if self.alarm.check(t, now):
-            self.sound.play_song(self.settings.get("alarm_song", "/sounds/alarm.mp3"))
-            if self.cur != "clock":
-                self.switch("clock")
-        if self.cur not in ("menu",) and self.inputs.exit_chord():
+            self.panel = None
+            try:
+                if self.cur != "clock":
+                    self.switch("clock")   # first: loading an app would make the song stutter
+            finally:                       # whatever went wrong: the alarm rings
+                self.sound.play_song(self.settings.get("alarm_song", "/sounds/alarm.mp3"))
+            ctx.now = now
+        if self.cur != "menu" and not self.alarm.ringing and not getattr(self.app, "setting", False) and self.inputs.exit_chord():
             self.switch("menu")
 
         app = self.app
         try:
-            r = app.update(ctx, self.inputs, dt)
-            if r:
-                self.switch(r)
-                app = self.app
-            app.draw(ctx)
+            if self.panel is not None:
+                self.step_panel(now)
+                ctx.now = now - self.lost_ms if self.panel is None else ctx.now
+            elif not self.panel_button():
+                r = app.update(ctx, self.inputs, dt)
+                if r == "help" or r == "pause":
+                    self.open_panel(help_=r == "help")
+                elif r:
+                    self.switch(r)
+            if self.panel is not None:
+                self.panel.draw(ctx)
+            elif getattr(self.app, "dirty", True):     # an app can say "nothing moved": dirty = False
+                self.app.draw(ctx)
         except Exception as e:
             self._crash(e)
         self.gfx.set_level(self.brightness(t))
         self.gfx.show()
-        if self.cur in ("clock", "menu"):
+        if self.cur in ("clock", "menu") and not self.alarm_busy() and self.alarm.snooze_until is None:
             self.timekeeper.maybe_sync()   # can take a few seconds: never mid-game
         self.frame += 1
 
+    def computer_waiting(self):
+        """The computer sends ~ before it saves new files: stop tidily, between two reads.
+        (Saving while a game was running jammed the boards.)"""
+        try:
+            import supervisor
+            import sys
+            if not supervisor.runtime.serial_bytes_available or sys.stdin.read(1) != "~":
+                return False
+        except (ImportError, AttributeError):
+            return False
+        self.stop_app()
+        self.sound.stop()
+        g = self.gfx
+        g.clear()
+        g.text("NEW STUFF", 32, 22, 0xFFEC27, align="center")
+        g.text("LOADING...", 32, 32, 0xFFFFFF, align="center")
+        g.show()
+        self.watch(330)      # loading got stuck? the chip starts again by itself
+        print("READY FOR FILES")
+        return True
+
+    def wait_for_files(self):
+        """Do nothing while the computer saves files, then it restarts us (Ctrl-C, Ctrl-D).
+        If it never does, restart by ourselves after 5 minutes."""
+        for _ in range(3000):
+            time.sleep(0.1)
+        try:
+            import microcontroller
+            microcontroller.reset()
+        except (ImportError, AttributeError):
+            pass
+
+    def watch(self, seconds):
+        """The watchdog: if the clock ever freezes, the chip restarts itself after this long.
+        (The lid is closed: nobody can press the reset button.)"""
+        try:
+            from microcontroller import watchdog
+            from watchdog import WatchDogMode
+            watchdog.mode = None
+            watchdog.timeout = seconds
+            watchdog.mode = WatchDogMode.RESET
+            self.feed = watchdog.feed
+        except Exception as e:
+            print("no watchdog:", e)
+            self.feed = lambda: None
+
     def run(self, first="clock"):
+        self.watch(90)
         self.switch(first)
         frame_ms = 1000 // FPS
         last = ms()
         while True:
             now = ms()
+            self.feed()
             dt = (now - last) / 1000
             if dt > 0.1:
                 dt = 0.1
             last = now
             self.step(now, dt)
+            if self.computer_waiting():
+                self.wait_for_files()
+                return
             spent = ms() - now
             time.sleep(max(0, frame_ms - spent) / 1000)

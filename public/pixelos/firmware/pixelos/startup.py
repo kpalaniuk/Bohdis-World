@@ -30,7 +30,8 @@ def parts_check(gfx, hw, sound, seconds=5):
         gfx.text(text, 1, 1 + n * 10, color, font=BIG)
     gfx.set_level(0.35)
     gfx.show()
-    sound.beep(400, 400)
+    sound.update(time.monotonic_ns() // 1000000)   # tell it the time first, or the beep ends at once
+    sound.ui("start")
     start = time.monotonic()
     while time.monotonic() - start < seconds:
         sound.update(time.monotonic_ns() // 1000000)
@@ -55,6 +56,11 @@ def start(defaults, rotation=0, check_seconds=5):
     from pixelos.inputs import Inputs
     from pixelos.kernel import OS
 
+    try:
+        import supervisor
+        supervisor.runtime.autoreload = False    # saving a file must not stop a game halfway
+    except (ImportError, AttributeError):
+        pass
     hw = Hardware(rotation)
     gfx = Gfx(hw.display)
     try:

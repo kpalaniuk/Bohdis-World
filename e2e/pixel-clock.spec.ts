@@ -68,9 +68,9 @@ test('PLAY PIXELOS boots the real firmware, takes keys, and runs the games', asy
   expect(await page.evaluate(() => window.__pixelos?.app)).toBe('clock');
   expect(await litLeds(page)).toBeGreaterThan(40);          // the clock face is lit
 
-  // Any controller button opens the menu: H is P1's A button.
+  // B = OK: on the clock it opens the menu. G is P1's B button.
   const clock = await screenHash(page);
-  await hold(page, 'KeyH');
+  await hold(page, 'KeyG');
   await expect.poll(() => page.evaluate(() => window.__pixelos?.app)).toBe('menu');
   const menu = await screenHash(page);
   expect(menu).not.toBe(clock);
@@ -81,13 +81,14 @@ test('PLAY PIXELOS boots the real firmware, takes keys, and runs the games', asy
   expect(await screenHash(page)).not.toBe(menu);
 
   // Every required app launches and draws without crashing.
-  for (const [app, label] of [['math_climb', 'MATH CLIMB'], ['math_race', 'MATH RACE'], ['snake', 'SNAKE'], ['penalty', 'PENALTY'], ['paint', 'PAINT'], ['clock', 'CLOCK']]) {
+  for (const [app, label] of [['math_climb', 'MATH CLIMB'], ['math_race', 'MATH RACE'], ['snake', 'SNAKE'], ['penalty', 'PENALTY'], ['paint', 'PAINT'], ['synth', 'SYNTH'], ['settings', 'SETTINGS'], ['clock', 'CLOCK']]) {
     await page.getByRole('button', { name: label, exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.__pixelos?.app)).toBe(app);
     const before = await screenHash(page);
-    if (app !== 'clock') {      // (on the clock, any button opens the menu, which is right)
-      await hold(page, 'KeyH');
-      await hold(page, 'KeyW');
+    if (app !== 'clock') {      // (on the clock B opens the menu, which is right)
+      const lines = app === 'settings' || app === 'math_race';      // (a list: go down; down + up = no change)
+      await hold(page, lines ? 'KeyS' : 'KeyG');
+      if (!lines) await hold(page, 'KeyW');
     }
     await page.waitForTimeout(700);
     expect(await page.evaluate(() => window.__pixelos?.app), `${app} crashed`).toBe(app);
@@ -101,6 +102,12 @@ test('PLAY PIXELOS boots the real firmware, takes keys, and runs the games', asy
   await hold(page, 'ArrowUp');
   expect(await page.evaluate(() => window.__pixelos?.app)).toBe('snake');
 
+  // START pauses, SELECT on the pause panel leaves.
+  await hold(page, 'Digit2');
+  expect(await page.evaluate(() => window.__pixelos?.app)).toBe('snake');
+  await hold(page, 'Digit1');
+  await expect.poll(() => page.evaluate(() => window.__pixelos?.app)).toBe('menu');
+
   // On-screen gamepad works with taps too.
   await page.getByRole('button', { name: 'MENU', exact: true }).click();
   const beforeTap = await screenHash(page);
@@ -110,6 +117,48 @@ test('PLAY PIXELOS boots the real firmware, takes keys, and runs the games', asy
   await right.dispatchEvent('pointerup', { pointerId: 7 });
   await page.waitForTimeout(700);
   expect(await screenHash(page)).not.toBe(beforeTap);
+});
+
+test('a Pixel Paint picture survives a reload', async ({ page }) => {
+  test.setTimeout(180_000);
+  await enterSite(page);
+  await page.goto('/pixel-clock/play?app=paint');
+  await waitForPixelOS(page);
+  expect(await page.evaluate(() => window.__pixelos?.app)).toBe('paint');
+  await hold(page, 'KeyH');
+  await hold(page, 'KeyD');
+  await hold(page, 'KeyH');
+  await hold(page, 'Digit1');
+  await hold(page, 'Digit1');
+  await expect.poll(() => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pixelos-paint-v1') || '{}')))).toContain('/paint/1.bin');
+  const saved = await page.evaluate(() => localStorage.getItem('pixelos-paint-v1'));
+  await page.reload();
+  await waitForPixelOS(page);
+  expect(await page.evaluate(() => localStorage.getItem('pixelos-paint-v1'))).toBe(saved);
+});
+
+test('the synth worklet plays the right note', async ({ page }) => {
+  await enterSite(page);
+  await page.goto('/pixel-clock');
+  // One second of a 440 Hz sine, sent the way webfakes.py sends it, recorded offline.
+  const heard = await page.evaluate(async () => {
+    const context = new OfflineAudioContext(1, 48000, 48000);
+    await context.audioWorklet.addModule('/pixelos/synth-worklet.js');
+    const node = new AudioWorkletNode(context, 'pixel-synth', { numberOfInputs: 0, outputChannelCount: [1] });
+    node.port.postMessage({ id: 0, wave: Int16Array.from({ length: 256 }, (_, i) => 30000 * Math.sin((2 * Math.PI * i) / 256)) });
+    const nums = Array.from({ length: 30 }, () => [1, 0, 1, 0, 0, 256, 440, 0.8, -1, 0, 0, 0]).flat();
+    node.port.postMessage({ rate: 32000, nums: new Float32Array(nums) });
+    node.connect(context.destination);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const data = (await context.startRendering()).getChannelData(0);
+    let up = 0;
+    for (let i = 2400; i < 7200; i++) if (data[i - 1] < 0 && data[i] >= 0) up++;
+    return { hz: up * 10, peak: Math.max(...data.slice(2400, 7200)), tail: Math.max(...data.slice(24000)) };
+  });
+  expect(heard.hz).toBeGreaterThan(420);
+  expect(heard.hz).toBeLessThan(460);
+  expect(heard.peak).toBeGreaterThan(0.1);
+  expect(heard.tail).toBeLessThan(0.001);          // the notes ran out: silence, no buzzing
 });
 
 test('MAKE YOUR OWN APP runs edited Python on the screen', async ({ page }) => {

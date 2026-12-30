@@ -6,8 +6,8 @@
 import time
 import board
 
-ARC_B1, ARC_B2 = 18, 19      # LED Arcade 1x4 switch pins (SWITCH1, SWITCH2)
-ARC_LED1, ARC_LED2 = 12, 13  # and their lights
+ARC_B1, ARC_B2 = 2, 19       # LED Arcade 1x4: button 1 = SWITCH4, button 2 = SW #2 (nearest sockets)
+ARC_LED1, ARC_LED2 = 1, 13   # and their lights: LED4, LED2
 LIS3DH = 0x19
 # How the tilt sensor sits in the case. If tilting right shows up as LEFT, flip a sign.
 TILT_X, TILT_Y = 0, 1        # which sensor axis is screen-x / screen-y
@@ -23,17 +23,27 @@ def scan(bus):
         bus.unlock()
 
 
+def slow_pads(bus):
+    return hasattr(bus, "gear")
+
+
 class Hardware:
     def __init__(self, rotation=0):
         from adafruit_matrixportal.matrix import Matrix
-        self.matrix = Matrix(width=64, height=64, bit_depth=5)  # 5 keeps dim night colours
+        # bit_depth 4: the panel is redrawn ~250 times a second. With 5 it is only ~120, and dim
+        # colours (made of the shortest light pulses) shake.
+        self.matrix = Matrix(width=64, height=64, bit_depth=4)
         self.display = self.matrix.display
         self.display.rotation = rotation
         try:
             self.display.auto_refresh = False   # we refresh once per frame: no tearing
         except AttributeError:
             pass
-        self.i2c = board.I2C()
+        try:
+            from pixelos.i2cbus import SharedBus
+            self.i2c = SharedBus()
+        except ImportError:             # the simulator has no busio
+            self.i2c = board.I2C()
         self.found = scan(self.i2c)
         print("I2C found:", [hex(a) for a in self.found])
         self.has_clock = 0x68 in self.found
@@ -42,6 +52,9 @@ class Hardware:
         self.has_tilt = LIS3DH in self.found
         self.pads = [None, None]
         self.p1 = self.p2 = False
+        self._turn = False
+        self._pads_next = 0
+        self._other_next = 0
         self._setup_pads()
         self.arcade = None
         self.leds = [None, None]
@@ -67,19 +80,20 @@ class Hardware:
     def _setup_pads(self):
         if not self.has_split:
             return
-        import adafruit_tca9548a
         from pixelos.wiipad import ClassicController
-        self.mux = adafruit_tca9548a.PCA9546A(self.i2c)
         for n in (0, 1):
-            ch = self.mux[n]
-            here = 0x52 in scan(ch)
+            if slow_pads(self.i2c):
+                from pixelos.i2cbus import PadPort
+                ch = PadPort(self.i2c, n)
+            else:
+                import adafruit_tca9548a
+                ch = adafruit_tca9548a.PCA9546A(self.i2c)[n]
+            pad = ClassicController(ch)
+            here = pad.begin()
             if n == 0:
                 self.p1 = here
             else:
                 self.p2 = here
-            pad = ClassicController(ch)
-            if here:
-                pad.begin()
             self.pads[n] = pad    # unplugged pads keep retrying (hot-plug)
 
     # ---- arcade buttons ----
@@ -95,11 +109,11 @@ class Hardware:
             led.duty_cycle = 0
         self._led_val = [0, 0]
 
-    def read_arcade(self, now_ms):
+    def read_arcade(self, now_ms, every_ms=0):
         """{'B1', 'B2'} held. Read 20x a second (each seesaw read takes ~8 ms)."""
         if self.arcade is None or now_ms < self._arc_next:
             return self._arc_state
-        self._arc_next = now_ms + 50
+        self._arc_next = now_ms + max(every_ms, 80 if slow_pads(self.i2c) else 50)
         try:
             bits = self.arcade.digital_read_bulk((1 << ARC_B1) | (1 << ARC_B2))
             s = set()
@@ -143,10 +157,10 @@ class Hardware:
         except OSError:
             self.has_tilt = False
 
-    def read_accel(self, now_ms):
+    def read_accel(self, now_ms, every_ms=50):
         if not self.has_tilt or now_ms < self._accel_next:
             return self._accel
-        self._accel_next = now_ms + 50
+        self._accel_next = now_ms + every_ms
         buf = bytearray(6)
         while not self.i2c.try_lock():
             pass
@@ -165,8 +179,26 @@ class Hardware:
         self._accel = (raw[TILT_X] * TILT_SX, raw[TILT_Y] * TILT_SY, raw[2])
         return self._accel
 
-    def read_pads(self, now_ms):
+    def read_pads(self, now_ms, every_ms=0, only=None):
+        """Our pads need ~40 ms a read, so with two of them we take turns.
+        only = 1 or 2: a one-player game, so that pad gets nearly every turn."""
+        if slow_pads(self.i2c) and now_ms < self._pads_next:
+            return [p.held if p is not None else set() for p in self.pads]
+        self._pads_next = now_ms + every_ms
+        a, b = self.pads
+        self._turn = not self._turn
+        if only and now_ms < self._other_next:
+            self._turn = only == 2
+        elif only:
+            self._turn = only != 2
+            self._other_next = now_ms + 500
+        both = a is not None and b is not None and a.ok and b.ok
         out = []
-        for pad in self.pads:
-            out.append(pad.poll(now_ms) if pad is not None else set())
+        for n, pad in enumerate(self.pads):
+            if pad is None:
+                out.append(set())
+            elif both and slow_pads(self.i2c) and n != self._turn:
+                out.append(pad.held)
+            else:
+                out.append(pad.poll(now_ms))
         return out

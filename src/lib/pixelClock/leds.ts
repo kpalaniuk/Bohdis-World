@@ -1,6 +1,12 @@
 // Draws PixelOS's 64x64 bitmap as round LEDs, like the real panel.
 export const SIZE = 64;
 
+/** The 16 PixelOS colors: 0-F in an app's ICON (PAL16 in pixelos/gfx.py). */
+export const PAL16 = [
+  '#000000', '#1D2B53', '#7E2553', '#008751', '#AB5236', '#5F574F', '#C2C3C7', '#FFFFFF',
+  '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#0060FF', '#29ADFF', '#FF77A8', '#FFCCAA',
+];
+
 export function cssColor(rgb: number): string {
   return `#${(rgb & 0xffffff).toString(16).padStart(6, '0')}`;
 }

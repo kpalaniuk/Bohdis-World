@@ -7,6 +7,7 @@ export const SECTIONS = [
   { href: '/pixel-clock', label: 'HOME' },
   { href: '/pixel-clock/build', label: 'BUILD' },
   { href: '/pixel-clock/play', label: 'PLAY' },
+  { href: '/pixel-clock/guide', label: 'GUIDE' },
   { href: '/pixel-clock/make', label: 'MAKE AN APP' },
   { href: '/pixel-clock/xp', label: 'XP & RANK' },
   { href: '/pixel-clock/fix-it', label: 'FIX IT' },

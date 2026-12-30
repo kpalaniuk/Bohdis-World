@@ -1,6 +1,8 @@
 # ui.py - little drawings that several apps share.
+from pixelos.font import BIG
 from pixelos.gfx import BTN_COLORS, WHITE
-from pixelos.mathq import BUTTONS
+
+BUTTONS = ("X", "Y", "A", "B")     # the answer buttons (same order as mathq)
 
 HEART = ["88.88", "88888", ".888.", "..8.."]
 FLAME = ["..9..", ".99a.", ".9aa9", "9aaa9", "9a7a9", ".999."]
@@ -44,6 +46,14 @@ def hint(g, left, right, y=58, color=0x909090):
     g.text(right, 63, y, color, align="right")
 
 
+def bare(ctx, g, text, y=58):
+    """No controller plugged in? Then the hint is about the big buttons. True = drawn."""
+    if ctx.connected(1) or ctx.connected(2):
+        return False
+    g.text("HOLD 2=MENU" if ctx.now // 2000 % 2 else text, 32, y, 0x909090, align="center")
+    return True
+
+
 def hearts(g, n, x=1, y=0):
     for k in range(n):
         g.icon(HEART, x + k * 6, y)
@@ -60,3 +70,45 @@ def timer_color(frac):
     if frac > 0.25:
         return 0xFFC000
     return 0xFF2020
+
+
+# ---- who is playing? (each controller read is slow, so games listen to the right one) ----
+def who(inp):
+    """The controller that was just used: 1, 2, or None."""
+    for n, pad in enumerate(inp.players):
+        if pad.any_hit():
+            return n + 1
+    return None
+
+
+def follow(app, inp):
+    """One-player games: listen most to whatever the player is using right now."""
+    n = who(inp)
+    if n:
+        app.one_pad, app.ARCADE = n, False
+    elif inp.arcade.any_hit():
+        app.one_pad, app.ARCADE = None, True
+
+
+def listen_to_all(app):
+    """Title and game-over screens: anybody can press."""
+    app.one_pad, app.ARCADE = None, True
+
+
+def missing_pad(ctx):
+    """2-player games: the number of a controller that isn't plugged in, or None."""
+    for n in (1, 2):
+        if not ctx.connected(n):
+            return n
+    return None
+
+
+COUNT_STEP = 0.6     # seconds for each of 3 - 2 - 1
+
+
+def count_in(g, t, y=26):
+    """The big 3-2-1. t = seconds since it started."""
+    n = max(1, 3 - int(t / COUNT_STEP))
+    g.rect(22, y - 3, 20, 20, 0)
+    g.box(22, y - 3, 20, 20, 0xFFEC27)
+    g.text(str(n), 32 + 1, y, 0xFFEC27, font=BIG, scale=2, align="center")

@@ -28,6 +28,22 @@ class Q:
         self.options = opts
         self.correct = opts.index(answer)
 
+    def full(self):
+        """The whole sum with the answer in it, to learn from: "7 x 8 = 56"."""
+        t, a = self.text, self.answer
+        if self.kind == "pattern":
+            t = t[:-1] + a
+            return t if len(t) <= 14 else "NEXT: " + a
+        if "__" in t:
+            t = t.replace("__", a)
+        elif " IN " in t:
+            t = "{} = {}{}".format(t.split(" ")[0], self.text2[:2], a)
+        elif "?" in t:
+            t = t.replace("?", a)
+        else:
+            t = t + " = " + a
+        return t if len(t) <= 15 else t.replace(" ", "")
+
     def __repr__(self):
         return "Q({!r} {!r} -> {!r} {})".format(self.text, self.text2, self.answer, self.options)
 
@@ -346,6 +362,16 @@ def stage(level):
             return kind, (level - n) * 3
         n += count
     return "mixed", min(9, 3 + (level - MIXED_FROM) // 2)
+
+
+def stage_starts(best=1):
+    """The first level of every stage you have already reached: [1, 3, 5...]."""
+    out, n = [], 1
+    for _, count in STAGES + (("mixed", 0),):
+        if n == 1 or n <= best:
+            out.append(n)
+        n += count
+    return out
 
 
 def time_limit(level, kind):
