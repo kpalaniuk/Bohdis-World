@@ -60,9 +60,9 @@ export function GroupTable({ group, words = [], label }: { group: GuideGroup; wo
 }
 
 /** A 16x16 PixelOS icon as LEDs: the stand-in when there is no picture. */
-function LedIcon({ rows, label }: { rows: string[]; label: string }) {
+export function LedIcon({ rows, label }: { rows: string[]; label: string }) {
   return (
-    <svg viewBox="-3 -3 22 22" role="img" aria-label={label} className="block w-full bg-black border-4 border-pixel-shadow">
+    <svg viewBox="-3 -3 22 22" role={label ? 'img' : undefined} aria-hidden={!label} aria-label={label || undefined} className="block w-full bg-black border-4 border-pixel-shadow">
       {rows.flatMap((line, y) => [...line].map((c, x) => (c === '.' ? null : <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.42} fill={PAL16[parseInt(c, 16)]} />)))}
     </svg>
   );

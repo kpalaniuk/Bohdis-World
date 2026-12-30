@@ -16,7 +16,7 @@ NIGHT_LEVEL = 0.25     # 0.10 has too few brightness steps: the picture shakes
 NOT_PLAYING = ("title", "setup", "over", "end", "won")   # self.state: START belongs to the app
 CORE_MODULES = ("apps", "pixelos", "pixelos.gfx", "pixelos.font", "pixelos.kernel", "pixelos.menu",
                 "pixelos.inputs", "pixelos.sound", "pixelos.store", "pixelos.alarm", "pixelos.timekeep",
-                "pixelos.pause", "pixelos.hw", "pixelos.wiipad", "pixelos.startup")
+                "pixelos.pause", "pixelos.hw", "pixelos.wiipad", "pixelos.startup", "pixelos.remote")
 
 
 if hasattr(time, "monotonic_ns"):
@@ -25,6 +25,28 @@ if hasattr(time, "monotonic_ns"):
 else:                       # plain MicroPython (used for the memory check on the Mac)
     def ms():
         return time.ticks_ms()
+
+
+def after_a_freeze():
+    """True if the watchdog had to restart the chip. (Not after a normal restart.)"""
+    try:
+        import microcontroller
+        import supervisor
+        return microcontroller.cpu.reset_reason == microcontroller.ResetReason.WATCHDOG \
+            and supervisor.runtime.run_reason == supervisor.RunReason.STARTUP
+    except (ImportError, AttributeError):
+        return False
+
+
+def tidy(name, icon, color):
+    name = str(name)[:24] or "?"
+    if type(color) is not int or not 0 <= color <= 0xFFFFFF:
+        color = 0xFFFFFF
+    try:
+        ok = len(icon) <= 16 and all(len(r) <= 16 and all(c in "0123456789ABCDEFabcdef. " for c in r) for r in icon)
+    except TypeError:
+        ok = False
+    return name, icon if ok else None, color
 
 
 class Ctx:
@@ -99,6 +121,8 @@ class OS:
         self.apps = []          # [(name, NAME, ICON, COLOR)] for the menu
         self.frame = 0
         self.switches = []      # history, for tests
+        self.safe = after_a_freeze()
+        self.watch(90)          # from here on: apps are loaded, and one of them may never end
         self.discover()
         from pixelos.menu import Menu
         from pixelos import pause
@@ -107,6 +131,8 @@ class OS:
         self.lost_ms = 0        # time spent paused: games never notice it
         self.set_alarm = False  # SETTINGS asked the clock for the SET ALARM screen
         self.menu = Menu()
+        from pixelos.remote import Remote
+        self.remote = Remote(self)     # messages from the website
 
     # ---- finding and loading apps ----
     def discover(self):
@@ -117,13 +143,17 @@ class OS:
         # skip _private files and the "._name.py" junk a Mac leaves on the drive
         names = [f[:-3] for f in files if f.endswith(".py") and f[0] not in "_."]
         order = [n for n in FIRST if n in names] + sorted(n for n in names if n not in FIRST)
+        if self.safe:           # the clock froze: this once, leave out the apps from the website
+            order = [n for n in order if n[:3] != "my_"]
         self.apps = []
         for n in order:
             try:
                 mod = self._import(n)
                 cls = mod.App
-                self.apps.append((n, getattr(cls, "NAME", n.upper()), getattr(cls, "ICON", None),
-                                  getattr(cls, "COLOR", 0xFFFFFF)))
+                name, icon, color = getattr(cls, "NAME", n.upper()), getattr(cls, "ICON", None), getattr(cls, "COLOR", 0xFFFFFF)
+                if n[:3] == "my_":     # a wrong picture in one app must not break the whole menu
+                    name, icon, color = tidy(name, icon, color)
+                self.apps.append((n, name, icon, color))
             except Exception as e:
                 print("app", n, "won't load:", e)
                 self.apps.append((n, n.upper() + " (BROKEN)", None, 0xFF3030))
@@ -179,6 +209,21 @@ class OS:
             hook(self.ctx)
         self.sound.ui("pause")         # after the hook: SYNTH gives the speaker back there
 
+    def open_card(self, card):
+        """A message from the website (remote.py). It waits like the pause panel does."""
+        if self.panel is None:
+            self.paused_at = self.ctx.now
+            hook = getattr(self.app, "paused", None)
+            if hook:
+                try:
+                    hook(self.ctx)
+                except Exception as e:
+                    self._crash(e)
+        else:                          # on top of the pause panel (not on top of another card)
+            card.under = getattr(self.panel, "under", self.panel)
+        self.panel = card
+        self.inputs.consume_all()
+
     def close_panel(self):
         self.panel = None
         self.inputs.consume_all()
@@ -189,6 +234,10 @@ class OS:
     def step_panel(self, now):
         r = self.panel.update(self.ctx, self.inputs)
         if r is None:
+            return
+        if getattr(self.panel, "under", None) is not None:
+            self.panel = self.panel.under      # a card is gone: the pause panel is back
+            self.inputs.consume_all()
             return
         if r == "quit":
             self.switch("menu")
@@ -272,15 +321,15 @@ class OS:
             self.hw.set_led(1, 0)
 
     # ---- the frame loop ----
+    def is_night(self, t):
+        a, b = self.settings.get("night_start", 20), self.settings.get("night_end", 7)
+        return (t.tm_hour >= a or t.tm_hour < b) if a > b else (a <= t.tm_hour < b)
+
     def brightness(self, t):
         s = self.settings
         level = BRIGHT_LEVELS[max(1, min(5, s.get("brightness", 5))) - 1]
-        if s.get("night_mode", True):
-            h = t.tm_hour
-            a, b = s.get("night_start", 20), s.get("night_end", 7)
-            night = (h >= a or h < b) if a > b else (a <= h < b)
-            if night:
-                level = min(level, NIGHT_LEVEL)
+        if s.get("night_mode", True) and self.is_night(t):
+            level = min(level, NIGHT_LEVEL)
         return level
 
     def alarm_busy(self):
@@ -342,13 +391,9 @@ class OS:
 
     def computer_waiting(self):
         """The computer sends ~ before it saves new files: stop tidily, between two reads.
-        (Saving while a game was running jammed the boards.)"""
-        try:
-            import supervisor
-            import sys
-            if not supervisor.runtime.serial_bytes_available or sys.stdin.read(1) != "~":
-                return False
-        except (ImportError, AttributeError):
+        (Saving while a game was running jammed the boards.)
+        Messages from the website come in here too: remote.py answers them."""
+        if not self.remote.poll(self.inputs.now):
             return False
         self.stop_app()
         self.sound.stop()

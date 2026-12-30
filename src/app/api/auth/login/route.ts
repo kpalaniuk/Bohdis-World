@@ -3,7 +3,7 @@ import { getDb } from '@/lib/server/db';
 import { RPC, TABLES } from '@/lib/server/tables';
 import { cleanUsername, getClientIp, jsonError, readJson } from '@/lib/server/http';
 import { hashPassword, verifyPassword } from '@/lib/server/passwords';
-import { createSession, setSessionCookie } from '@/lib/server/session';
+import { createSession, sessionMaxAge, setSessionCookie } from '@/lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
   await db.from(TABLES.loginFailures).delete().eq('username', username).eq('ip', ip);
   await db.from(TABLES.sessions).delete().eq('user_id', user.id).lt('expires_at', now.toISOString());
 
-  const token = await createSession(user.id);
+  const token = await createSession(user.id, sessionMaxAge(user.role));
   const safeUser = {
     id: user.id,
     username: user.username,
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     can_gift_items: user.can_gift_items,
   };
   const response = NextResponse.json({ user: safeUser });
-  setSessionCookie(response, token);
+  setSessionCookie(response, token, sessionMaxAge(user.role));
 
   const { data: profile } = await db.from(TABLES.userProfiles).select('id').eq('simple_user_id', user.id).single();
   if (profile) {

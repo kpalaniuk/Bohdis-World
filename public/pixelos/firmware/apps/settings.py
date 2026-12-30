@@ -3,6 +3,7 @@
 #   Y / START / SELECT = save and go back.  Big buttons: 1 = change, 2 = next line.
 from pixelos import ui
 from pixelos.gfx import WHITE
+from pixelos.kernel import BRIGHT_LEVELS
 
 COLORS = ((0x0060FF, "BLUE"), (0x00E436, "GREEN"), (0xFF2020, "RED"), (0xFFA300, "ORANGE"),
           (0xFF77A8, "PINK"), (0xFFFFFF, "WHITE"), (0x29ADFF, "SKY"), (0xFFEC27, "YELLOW"))
@@ -207,6 +208,8 @@ class App:
                 g.rect(0, y - 1, 64, 7, 0x002050)
             g.text(key, 1, y, WHITE if sel else 0x909090)
             val = self.value(s, key)
+            if key == "BRIGHT" and ctx.gfx.level < BRIGHT_LEVELS[max(1, min(5, int(val))) - 1]:
+                val = "(NIGHT) " + val       # why it doesn't get any brighter now
             vc = 0xFFEC27 if sel else 0xB0B0B0
             if key == "COLOR":
                 vc = s.get("digit_color", 0x0060FF)

@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export const SECTIONS = [
-  { href: '/pixel-clock', label: 'HOME' },
-  { href: '/pixel-clock/build', label: 'BUILD' },
+  { href: '/pixel-clock', label: 'MY CLOCK' },
   { href: '/pixel-clock/play', label: 'PLAY' },
   { href: '/pixel-clock/guide', label: 'GUIDE' },
   { href: '/pixel-clock/make', label: 'MAKE AN APP' },
+  { href: '/pixel-clock/live', label: "WHAT'S LIVE" },
+  { href: '/pixel-clock/build', label: 'BUILD' },
   { href: '/pixel-clock/xp', label: 'XP & RANK' },
   { href: '/pixel-clock/fix-it', label: 'FIX IT' },
 ] as const;
@@ -21,7 +22,7 @@ export function PixelClockNav() {
         const active = pathname === href;
         return (
           <Link key={href} href={href} aria-current={active ? 'page' : undefined}
-            className={`px-3 py-2 border-4 font-pixel text-[10px] transition-colors ${active
+            className={`inline-flex items-center min-h-11 px-3 py-2 border-4 font-pixel text-[10px] transition-colors ${active
               ? 'bg-foamy-green border-pixel-black text-pixel-black'
               : 'bg-pixel-black/90 border-pixel-shadow text-gray-300 hover:border-foamy-green hover:text-foamy-green'}`}
             style={{ boxShadow: '3px 3px 0 #1a1a1a' }}>

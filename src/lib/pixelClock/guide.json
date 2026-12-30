@@ -1,6 +1,6 @@
 {
  "title": "THE GUIDE",
- "updated": "2026-12-29",
+ "updated": "2026-12-30",
  "sections": [
   {
    "id": "quick-start",
@@ -783,7 +783,7 @@
         "RIGHT"
        ],
        "join": "/",
-       "does": "One minute earlier / later."
+       "does": "One minute earlier / later. Hold it: after a second it jumps 5 minutes at a time."
       },
       {
        "keys": [
@@ -1041,7 +1041,7 @@
      "rows": [
       {
        "label": "BRIGHT",
-       "does": "How bright the lights are, 1 to 5.",
+       "does": "How bright the lights are, 1 to 5. (NIGHT) means: a little dimmer now, because it is night.",
        "find": "brightness"
       },
       {
@@ -1154,6 +1154,7 @@
     "math-climb-title",
     "math-climb-play",
     "math-climb-right",
+    "math-climb-camp",
     "math-climb-wrong"
    ],
    "groups": [
@@ -1297,6 +1298,16 @@
        ]
       },
       {
+       "label": "FAST!",
+       "does": "Answer early and you get half the points extra.",
+       "find": "score bonus speed"
+      },
+      {
+       "label": "New stage",
+       "does": "The climber walks up to the next camp. The top of the mountain is MIXED!",
+       "find": "mountain"
+      },
+      {
        "label": "10 right in a row",
        "does": "One extra life. You can have 5 at most.",
        "find": "hearts",
@@ -1321,7 +1332,8 @@
    ],
    "tips": [
     "The stages: ADDING, TAKE AWAY, BIG ADDING, BIG TAKE AWAY, TIMES TABLES, DIVIDING, MISSING NUMBER, SQUARES+POWERS, ORDER OF OPS, PATTERNS, HEX + BINARY, then MIXED!",
-    "Quitting keeps your best score."
+    "Quitting keeps your best score.",
+    "After a pause you get a new question, so pausing to think doesn't help."
    ]
   },
   {
@@ -1471,6 +1483,10 @@
        ]
       },
       {
+       "label": "Nobody knew it",
+       "does": "You both see the whole sum with the answer."
+      },
+      {
        "label": "You need",
        "does": "2 controllers.",
        "find": "pads players",
@@ -1511,7 +1527,9 @@
     }
    ],
    "tips": [
-    "The clock remembers your setup for next time."
+    "The clock remembers your setup for next time.",
+    "Race again and it counts who has won the most races.",
+    "After a pause you get a new question. If you were LOCKED, you still are."
    ]
   },
   {
@@ -1523,6 +1541,7 @@
    "pictures": [
     "snake-title",
     "snake-play-1p",
+    "snake-gem",
     "snake-play",
     "snake-crash"
    ],
@@ -1653,6 +1672,22 @@
        ]
       },
       {
+       "label": "Catch a gem",
+       "does": "+3 points, and you don't grow. A gem comes after every 5 apples and is gone after 7 seconds.",
+       "find": "diamond bonus",
+       "help": [
+        [
+         "GEM",
+         "+3"
+        ]
+       ]
+      },
+      {
+       "label": "Red head",
+       "does": "You are about to crash! The snake waits one step: your last chance to turn.",
+       "find": "crash save"
+      },
+      {
        "label": "The other snake crashes",
        "does": "+3 points for you. Then both start again and the score keeps going. (2 players)",
        "help": [
@@ -1664,19 +1699,15 @@
       },
       {
        "label": "First to 20 points",
-       "does": "Wins! (2 players)",
-       "help": [
-        [
-         "20 POINTS",
-         "WINS"
-        ]
-       ]
+       "does": "Wins! (2 players)"
       }
      ]
     }
    ],
    "tips": [
-    "Player 1 is the blue snake. Player 2 is the yellow one."
+    "Player 1 is the blue snake. Player 2 is the yellow one.",
+    "With 1 player, SLOW, NORMAL and FAST each keep their own best score.",
+    "Hold A to get to a gem in time."
    ]
   },
   {
@@ -1684,11 +1715,15 @@
    "title": "PENALTY",
    "icon": "⚽",
    "app": "penalty",
-   "blurb": "You against the computer. Shoot, then be the goalie. 5 kicks each.",
+   "blurb": "Trick your friend, or play the computer. Kick, then be the goalie. 5 kicks each.",
    "pictures": [
     "penalty-title",
     "penalty-play",
+    "penalty-run",
     "penalty-keeper",
+    "penalty-save",
+    "penalty-goal",
+    "penalty-1p",
     "penalty-end"
    ],
    "groups": [
@@ -1697,11 +1732,27 @@
      "rows": [
       {
        "keys": [
+        "LEFT",
+        "RIGHT"
+       ],
+       "does": "1 player (against the computer) or 2 players.",
+       "join": "/",
+       "find": "friend two computer"
+      },
+      {
+       "keys": [
         "B",
         "A",
         "START"
        ],
        "does": "Kick off! Big button 1 works too."
+      },
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "1 or 2 players.",
+       "how": "TAP"
       },
       {
        "keys": [
@@ -1720,20 +1771,37 @@
      ]
     },
     {
-     "when": "YOU SHOOT",
+     "when": "YOU KICK",
      "rows": [
       {
        "keys": [
         "B",
-        "A",
-        "1"
+        "A"
        ],
-       "does": "Shoot where the yellow line is right now.",
-       "find": "kick goal",
+       "does": "Stop the marker. GREEN = hard and into the corner. YELLOW = okay. RED = slow, and it often misses.",
+       "find": "shoot goal meter",
        "help": [
         [
          "B OR A",
-         "SHOOT"
+         "KICK"
+        ],
+        [
+         "GREEN",
+         "HARD SHOT"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "DPAD"
+       ],
+       "does": "Your secret aim. Now you run up: hold LEFT, RIGHT, UP, DOWN or a corner. What you hold when the foot hits the ball counts. Let go already? Then it is the last one you pressed.",
+       "how": "HOLD",
+       "find": "shoot direction corner fake trick",
+       "help": [
+        [
+         "HOLD D-PAD",
+         "AIM"
         ]
        ]
       }
@@ -1744,55 +1812,100 @@
      "rows": [
       {
        "keys": [
-        "LEFT",
-        "RIGHT"
+        "DPAD"
        ],
-       "join": "/",
-       "does": "Dive left / right. L and R work too.",
-       "find": "save goalkeeper",
+       "does": "Dive left, right, up (jump), down (stay low) or into a corner.",
+       "find": "save goalkeeper keeper",
        "help": [
         [
-         "LEFT RIGHT",
+         "D-PAD",
          "DIVE"
         ]
        ]
       },
       {
        "keys": [
-        "UP",
-        "B",
-        "A"
+        "Y",
+        "A",
+        "X",
+        "B"
        ],
-       "does": "Stay in the middle.",
-       "find": "save goalkeeper",
+       "does": "Dive with your other hand: Y left, A right, X up, B down.",
+       "join": "/",
+       "find": "save goalkeeper keeper",
        "help": [
         [
-         "UP",
-         "STAY MIDDLE"
+         "Y A X B",
+         "DIVE TOO"
         ]
        ]
+      },
+      {
+       "keys": [
+        "L",
+        "R"
+       ],
+       "does": "Dive left / right too.",
+       "join": "/",
+       "find": "save goalkeeper keeper",
+       "help": [
+        [
+         "L R",
+         "DIVE TOO"
+        ]
+       ]
+      },
+      {
+       "label": "Both hands, same way",
+       "does": "BIG DIVE! LEFT and Y together, or RIGHT and A, or UP and X. It reaches the post. But it is slower, and you can't change it.",
+       "find": "save goalkeeper keeper two hands",
+       "help": [
+        [
+         "2 HANDS",
+         "BIG DIVE"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "TILT"
+       ],
+       "does": "Only against the computer: tilt the whole clock left or right to dive.",
+       "find": "save goalkeeper keeper lean",
+       "help": [
+        [
+         "TILT",
+         "DIVE (1P)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "when": "NO CONTROLLER? (1 PLAYER)",
+     "rows": [
+      {
+       "keys": [
+        "2"
+       ],
+       "does": "You kick: move your aim, the yellow ring.",
+       "how": "TAP"
+      },
+      {
+       "keys": [
+        "1"
+       ],
+       "does": "You kick: stop the marker.",
+       "how": "TAP"
       },
       {
        "keys": [
         "1",
         "2"
        ],
+       "does": "You are the goalie: big dive left / right.",
        "join": "/",
-       "does": "Dive left / right.",
-       "find": "save goalkeeper"
-      },
-      {
-       "keys": [
-        "TILT"
-       ],
-       "does": "Tilt the whole clock left or right to dive.",
-       "find": "save goalkeeper lean",
-       "help": [
-        [
-         "TILT IT",
-         "DIVE TOO"
-        ]
-       ]
+       "find": "save goalkeeper keeper"
       }
      ]
     },
@@ -1803,7 +1916,7 @@
        "keys": [
         "START"
        ],
-       "does": "Pause."
+       "does": "Pause. Nobody can cheat with it: a goalie who pauses while the ball flies can't dive any more."
       },
       {
        "keys": [
@@ -1822,14 +1935,14 @@
         "A",
         "START"
        ],
-       "does": "Play again."
+       "does": "Play again. With 2 players the other one kicks first now."
       },
       {
        "keys": [
         "1"
        ],
-       "how": "DOUBLE TAP",
-       "does": "Play again."
+       "does": "Play again.",
+       "how": "DOUBLE TAP"
       },
       {
        "keys": [
@@ -1850,7 +1963,7 @@
      "rows": [
       {
        "label": "Best of",
-       "does": "5 kicks each. Still a tie? Sudden death: one more kick each until somebody wins.",
+       "does": "5 kicks each, and you swap after every kick. Can't catch up any more? Then it is over. Still a tie? Sudden death: one more kick each until somebody wins.",
        "find": "draw",
        "help": [
         [
@@ -1858,14 +1971,27 @@
          "5 KICKS"
         ]
        ]
+      },
+      {
+       "label": "Shot clock",
+       "does": "You have 8 seconds to stop the marker. Too slow = a weak kick.",
+       "find": "timer line"
+      },
+      {
+       "label": "Words",
+       "does": "PERFECT! = green. OKAY = yellow. OOPS! = red."
       }
      ]
     }
    ],
    "tips": [
-    "Corners are hard to save. But too far and you hit the post!",
-    "Dive when you see the red !. Dive too early and the striker shoots the other way.",
-    "After a save it shows how fast you were. MS means thousandths of a second."
+    "Nobody can see where you aim, so fake! Click LEFT loudly, then hold RIGHT.",
+    "Goalie: is the kick PERFECT? You can't wait for it. Guess with both hands, just as the foot hits the ball.",
+    "Is it OKAY or OOPS? Wait and look where the ball goes. One hand is faster.",
+    "Dive too early and the kicker sees it, and shoots the other way. After a small dive you get up again fast. After a big one you don't.",
+    "A goalie who stands still catches every ball in the middle. But a low one goes through the legs!",
+    "Win against the computer and it gets better, up to level 7. Lose and it goes easier on you.",
+    "After a kick you see how fast the goalie was. MS means thousandths of a second."
    ]
   },
   {
@@ -1873,7 +1999,7 @@
    "title": "PIXEL PAINT",
    "icon": "🎨",
    "app": "paint",
-   "blurb": "Draw on all 4,096 lights. One or two players. Your picture saves itself.",
+   "blurb": "Draw on all 4,096 lights. One or two players. Your picture saves itself when your hands rest.",
    "pictures": [
     "paint-play",
     "paint-tools",
@@ -2162,7 +2288,7 @@
     }
    ],
    "tips": [
-    "Player 2 can press any button to join in.",
+    "Player 2 can press any button to join in. Each player has their own color and tool.",
     "PUT ON CLOCK shows your picture behind the time. OFF THE CLOCK takes it away.",
     "Plugged into a computer, the clock can only keep 1 picture. Use the wall plug for all 6."
    ]
@@ -2292,7 +2418,7 @@
         "1"
        ],
        "how": "TAP",
-       "does": "Next sound: PULSE, BELL, E-PIANO, ACID or ROBOT.",
+       "does": "Next sound: PULSE, BELL, E-PIANO, ACID, ROBOT or DRUMS.",
        "find": "instrument",
        "help": [
         [
@@ -2320,7 +2446,7 @@
         "2"
        ],
        "how": "TAP",
-       "does": "Record on or off. Your notes repeat in a loop of 8 steps.",
+       "does": "Record on or off. It ticks while you record. Your notes repeat in a loop of 8 steps.",
        "find": "loop",
        "help": [
         [
@@ -2397,8 +2523,8 @@
    ],
    "tips": [
     "Y is a note in here, not back. X is a note too: for help, press START and pick HOW TO PLAY.",
-    "Player 2 starts with deep bass notes.",
-    "Button 1 changes the sound of whoever played last.",
+    "Player 2 starts on DRUMS: Y = kick, B = snare, A = hat, X = tom.",
+    "Playing alone? Record a beat with DRUMS, pick another sound, and record a tune on top. The beat keeps its sound.",
     "Too quiet? Turn the volume up on the clock first. The loop is gone when you leave."
    ]
   },
@@ -2407,7 +2533,11 @@
    "title": "MAKE YOUR OWN APP",
    "icon": "🛠️",
    "app": "_my_app",
-   "blurb": "Every app is one Python file. The example is a star that catches sparkles. Change it and make it yours.",
+   "blurb": "Every app is one Python file. The example is a small game: your star catches sparkles, and three misses is game over. Change it and make it yours.",
+   "pictures": [
+    "my-app-play",
+    "my-app-over"
+   ],
    "steps": [
     "Open MAKE AN APP on this website. The example is already there.",
     "Change NAME and draw your own ICON. Each letter is one light.",
@@ -2447,6 +2577,18 @@
         [
          "A",
          "COLOR"
+        ]
+       ]
+      },
+      {
+       "keys": [
+        "B"
+       ],
+       "does": "Play again after GAME OVER.",
+       "help": [
+        [
+         "B",
+         "PLAY AGAIN"
         ]
        ]
       }
@@ -2614,6 +2756,40 @@
   }
  ],
  "whatsNew": [
+  {
+   "date": "2026-12-30",
+   "title": "PENALTY FOR TWO",
+   "items": [
+    "PENALTY is now for 2 players: one kicks, one is the goalie, then you swap.",
+    "The kicker aims in secret with the d-pad. Fakes are allowed!",
+    "The goalie dives with both hands. Both the same way = a big dive to the post.",
+    "Against the computer: it gets better every time you win."
+   ]
+  },
+  {
+   "date": "2026-12-30",
+   "title": "DRUMS AND BETTER COLORS",
+   "items": [
+    "SYNTH has DRUMS, a tick while you record, and a second line in the loop so you can play on top of your beat.",
+    "PIXEL PAINT: all 16 colors look different now, at every brightness and at night.",
+    "PIXEL PAINT never stops to save while you are drawing.",
+    "The small gray words on the clock don't shake.",
+    "Set the alarm: hold LEFT or RIGHT and the minutes fly.",
+    "The example app is a real little game now, with lives and GAME OVER."
+   ]
+  },
+  {
+   "date": "2026-12-30",
+   "title": "GEMS AND MOUNTAINS",
+   "items": [
+    "SNAKE: catch the gems for 3 points. A red head means: last chance to turn!",
+    "SNAKE: every speed keeps its own best score.",
+    "MATH CLIMB: climb the mountain, one camp for every kind of math. Quick answers get extra points.",
+    "MATH CLIMB: more time for the hard questions.",
+    "MATH RACE: race again and it counts who has won the most.",
+    "Math questions are in big letters, and don't come back so soon."
+   ]
+  },
   {
    "date": "2026-12-29",
    "title": "THE BIG BUTTON UPDATE",

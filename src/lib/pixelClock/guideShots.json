@@ -132,6 +132,12 @@
   "caption": "One player: eat and grow. Hold A to go faster."
  },
  {
+  "name": "snake-gem",
+  "src": "/pixel-clock/guide/snake-gem.webp",
+  "app": "snake",
+  "caption": "A gem! 3 points, but it is gone after 7 seconds."
+ },
+ {
   "name": "snake-crash",
   "src": "/pixel-clock/guide/snake-crash.webp",
   "app": "snake",
@@ -171,31 +177,61 @@
   "name": "penalty-title",
   "src": "/pixel-clock/guide/penalty-title.webp",
   "app": "penalty",
-  "caption": "PENALTY SHOOTOUT: you against the computer."
+  "caption": "PENALTY SHOOTOUT. LEFT and RIGHT: 1 or 2 players. B = go."
+ },
+ {
+  "name": "penalty-title-1p",
+  "src": "/pixel-clock/guide/penalty-title-1p.webp",
+  "app": "penalty",
+  "caption": "1 player: you against the computer. It gets better when you win."
+ },
+ {
+  "name": "penalty-ready",
+  "src": "/pixel-clock/guide/penalty-ready.webp",
+  "app": "penalty",
+  "caption": "Blue is player 1, yellow is player 2. You swap after every kick."
  },
  {
   "name": "penalty-play",
   "src": "/pixel-clock/guide/penalty-play.webp",
   "app": "penalty",
-  "caption": "Shoot! Press B when the yellow line is where you want the ball."
+  "caption": "Kicker: press B when the marker is on green. Nobody can see where you aim!"
  },
  {
-  "name": "penalty-goal",
-  "src": "/pixel-clock/guide/penalty-goal.webp",
+  "name": "penalty-run",
+  "src": "/pixel-clock/guide/penalty-run.webp",
   "app": "penalty",
-  "caption": "Did it go in?"
+  "caption": "The run-up. Hold your secret corner until the foot hits the ball."
  },
  {
   "name": "penalty-keeper",
   "src": "/pixel-clock/guide/penalty-keeper.webp",
   "app": "penalty",
-  "caption": "Now you are the keeper. Wait for the kick, then dive."
+  "caption": "The goalie dives with both hands: that reaches the post."
+ },
+ {
+  "name": "penalty-goal",
+  "src": "/pixel-clock/guide/penalty-goal.webp",
+  "app": "penalty",
+  "caption": "GOAL! Wrong corner, goalie."
  },
  {
   "name": "penalty-save",
   "src": "/pixel-clock/guide/penalty-save.webp",
   "app": "penalty",
-  "caption": "The ball is coming: LEFT, RIGHT or UP!"
+  "caption": "Both hands, right corner: BIG SAVE!"
+ },
+ {
+  "name": "penalty-1p",
+  "src": "/pixel-clock/guide/penalty-1p.webp",
+  "app": "penalty",
+  "caption": "Against the computer you can see your aim: the yellow ring."
+ },
+ {
+  "name": "penalty-big-buttons",
+  "src": "/pixel-clock/guide/penalty-big-buttons.webp",
+  "app": "penalty",
+  "caption": "No controllers: big button 2 = aim, 1 = kick. As the goalie: 1 = left, 2 = right."
  },
  {
   "name": "penalty-pause",
@@ -207,7 +243,13 @@
   "name": "penalty-help",
   "src": "/pixel-clock/guide/penalty-help.webp",
   "app": "penalty",
-  "caption": "How to play PENALTY."
+  "caption": "How to play PENALTY, page 1."
+ },
+ {
+  "name": "penalty-help-2",
+  "src": "/pixel-clock/guide/penalty-help-2.webp",
+  "app": "penalty",
+  "caption": "How to play PENALTY, page 2."
  },
  {
   "name": "penalty-end",
@@ -232,6 +274,12 @@
   "src": "/pixel-clock/guide/math-climb-right.webp",
   "app": "math_climb",
   "caption": "Right! One level up."
+ },
+ {
+  "name": "math-climb-camp",
+  "src": "/pixel-clock/guide/math-climb-camp.webp",
+  "app": "math_climb",
+  "caption": "A new stage is a new camp on the mountain."
  },
  {
   "name": "math-climb-wrong",
@@ -357,25 +405,25 @@
   "name": "synth-title",
   "src": "/pixel-clock/guide/synth-title.webp",
   "app": "synth",
-  "caption": "SYNTH: every note fits, so nothing sounds wrong."
+  "caption": "SYNTH: press Y, B, A or X. Every note fits, so nothing sounds wrong."
  },
  {
   "name": "synth-play-1p",
   "src": "/pixel-clock/guide/synth-play-1p.webp",
   "app": "synth",
-  "caption": "One player. The dots at the bottom are the recorded loop."
+  "caption": "One player. The boxes at the bottom are the recorded loop."
  },
  {
   "name": "synth-play-2p",
   "src": "/pixel-clock/guide/synth-play-2p.webp",
   "app": "synth",
-  "caption": "Two players: each has their own sound."
+  "caption": "Two players: a tune and the DRUMS. Each has their own line in the loop."
  },
  {
   "name": "synth-record",
   "src": "/pixel-clock/guide/synth-record.webp",
   "app": "synth",
-  "caption": "Big button 2 = record."
+  "caption": "Big button 2 = record. It ticks while you play."
  },
  {
   "name": "synth-no-pads",
@@ -436,5 +484,17 @@
   "src": "/pixel-clock/guide/settings-help-2.webp",
   "app": "settings",
   "caption": "X = help, page 2."
+ },
+ {
+  "name": "my-app-play",
+  "src": "/pixel-clock/guide/my-app-play.webp",
+  "app": "_my_app",
+  "caption": "The example app: catch the sparkles. The red squares are your lives."
+ },
+ {
+  "name": "my-app-over",
+  "src": "/pixel-clock/guide/my-app-over.webp",
+  "app": "_my_app",
+  "caption": "Three misses: game over. B = again."
  }
 ]

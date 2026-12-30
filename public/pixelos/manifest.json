@@ -1,5 +1,5 @@
 {
- "version": "16916d0a4675",
+ "version": "6ec9aceff210",
  "files": [
   "code.py",
   "pixelos/__init__.py",
@@ -15,6 +15,7 @@
   "pixelos/paintbg.py",
   "pixelos/paintcards.py",
   "pixelos/pause.py",
+  "pixelos/remote.py",
   "pixelos/sound.py",
   "pixelos/startup.py",
   "pixelos/store.py",

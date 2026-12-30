@@ -4,11 +4,12 @@
 
 | Page | What it does | Saved where |
 |---|---|---|
-| `/pixel-clock` | Hub: build progress, rank, links | none |
+| `/pixel-clock` | Signed out: BOHDI, LOG IN plus the public pages. Signed in: his **dashboard**, live from the real clock (status, games, settings, message, his apps) | `bohdi_clock_*` tables |
 | `/pixel-clock/build` | PRINT IT / SOLDER IT / BUILD IT (20 steps) / CODE IT checklist, with pictures from the book | account (`bohdi_pixel_clock.build_done`), or this device for guests |
 | `/pixel-clock/play` | **The real PixelOS running in the browser**: Pyodide plus `public/pixelos/webfakes.py` | high scores and settings (the clock's "nvm") and the Paint pictures (`/paint/*.bin`) go to `localStorage` |
 | `/pixel-clock/guide` | **THE GUIDE**: every button in every app. Index, search, a controller you can tap, pictures, print | none |
-| `/pixel-clock/make` | Editor prefilled with `apps/_my_app.py`. RUN installs it as `apps/my_app.py` and opens it | account (`my_app_code`) |
+| `/pixel-clock/make` | MAKE AN APP: several apps with versions. RUN in the browser, CHECK IT, PUT IT ON MY CLOCK | account (`bohdi_clock_apps`), or this device for guests |
+| `/pixel-clock/live` | WHAT'S LIVE: a locked, read-only copy of the clock's program, with version and date | none |
 | `/pixel-clock/xp` | 13 PIXEL LAB missions (quiz 0–100, puzzle +50) and 3 races (+25): total XP and rank | account (`xp`) |
 | `/pixel-clock/fix-it` | Symptom picker that walks the book's FIX IT checks one at a time | none |
 
@@ -39,6 +40,8 @@ npm run pixel-clock:sync -- path/to/repo          # or from another copy (a firm
 npm run pixel-clock:sync -- path --shots pictures # guide pictures from another folder
 python3 scripts/pixel-clock/webfakes_check.py   # boots the firmware and runs every app (also part of npm test)
 ```
+When the firmware folder has a `release.json` (written after a load on the clock), the sync first compares every file with its sha256. One difference and it stops, and nothing on the site changes. `/pixel-clock/live` shows that release. That includes the template `apps/_my_app.py`: it is loaded on the clock too, although it never runs there.
+
 The sync runs three scripts: `copy-firmware.mjs`, `copy-guide.mjs`, `extract-book.mjs`.
 
 ### The guide
@@ -50,5 +53,43 @@ Every word comes from `docs/guide.json` in the Pixel Clock repo. Never edit `src
 - `npm test`: unit tests (book data, XP/rank maths, the `/api/pixel-clock` route) plus the Python firmware check.
 - `npm run test:e2e`: Playwright smoke test. It loads `/pixel-clock/play`, waits for Pyodide, presses keys, checks that the canvas pixels change, opens every app, runs an edited app on `/make`, checks the sound and the saved picture, and goes through the build/XP/FIX IT pages. `e2e/pixel-clock-guide.spec.ts` tests the guide: search, controller, index at phone, iPad and desktop width, missing pictures, print. Set `BASE_URL=https://…` to run it against a deployment.
 
+`npm run test:e2e` needs `npm run build` first. It starts its own site on port 3230 with a pretend database and a pretend clock, so it never touches real data. `IPAD=1 npm run test:e2e` does the same in WebKit with an iPad screen. `SHOTS=folder` saves pictures of the dashboard. `npm run pixel-clock:e2e-real -- path/to/firmware` is the big one: the real bridge, the real app tester and the real PixelOS (in its simulator, behind a pretend file server and serial line) with this site in a browser. It works in copies and temp folders and never touches the real clock, `~/.bohdi-clock` or the database. Needs a Mac and `mpy-cross` (see the bridge's README). About 10 minutes; pictures go to `SHOTS`.
+
+`src/lib/server/clock.test.ts` runs every `/api/clock` route against the real migrations in an in-memory Postgres (PGlite).
+
 ## Database
-Run `migrations/004_pixel_clock.sql`. It creates one row per player in `bohdi_pixel_clock`, with RLS on, anon/authenticated revoked, service role only, and a cascade from `bohdi_user_profiles`.
+Run `migrations/004_pixel_clock.sql` and `migrations/005_pixel_clock_cloud.sql`. The first creates one row per player in `bohdi_pixel_clock`, with RLS on, anon/authenticated revoked, service role only, and a cascade from `bohdi_user_profiles`.
+
+The second adds the clock itself (`bohdi_clock_devices`), its jobs (`bohdi_clock_jobs`) and his saved apps (`bohdi_clock_apps`). Same rules: RLS on, service role only. The counters for codes and tries are single database functions, so two requests at once can't get around them.
+
+## The real clock
+The clock never talks to the website. A small program on a Mac at home (the bridge, in the Pixel Clock repo) asks the site for jobs and talks to the clock. The contract between them is `firmware/docs/CLOUD.md` in that repo. `src/lib/pixelClock/clock.ts` holds every shape and check of it on this side.
+
+What keeps the clock safe:
+- Only a signed-in account that typed the 6-digit code from the clock's own screen can do anything with it.
+- The site can't change system files. It can only ask for `apps/my_<name>.py`.
+- An app needs a CHECK of exactly this code. The bridge runs that check, and runs it again before an install.
+- An app that can touch files, settings or the alarm waits for DAD'S CODE. It counts for that one install and that exact code. 5 wrong tries lock the pad for 15 minutes.
+
+### Try it without a clock
+```sh
+npm run pixel-clock:fake-bridge            # http://localhost:3220/pixel-clock, the pretend clock is on :3221
+npm run pixel-clock:fake-bridge -- --lan   # also for an iPad on the same Wi-Fi
+```
+It prints the pretend secret answer and the pretend Dad's code. Everything is gone when you stop it.
+
+### Dad: first setup
+In the Pixel Clock repo, on the Mac that stays on. Both scripts read the site's `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `~/dev/Bohdis-World/.env.local` (or `--env FILE`):
+```sh
+firmware/bridge/register-device.command https://the-website.example   # a token for the bridge, in ~/.bohdi-clock/config.json
+firmware/bridge/set-dad-code.command                                  # choose DAD'S CODE (6 numbers or more)
+```
+This is the only way to make them. The site stores a SHA-256 and a scrypt hash.
+
+### Forgotten username or password
+```sh
+npm run pixel-clock:setup -- users --env path/to/.env.local                 # which usernames are there?
+npm run pixel-clock:setup -- password <username> --env path/to/.env.local   # a new password
+```
+
+How Bohdi logs in: BOHDI, LOG IN on `/pixel-clock`. The first time he answers the secret question and picks a username and password. That works once. After that it is username and password, and his iPad stays logged in until he hasn't visited for 180 days (admins: 30 days).

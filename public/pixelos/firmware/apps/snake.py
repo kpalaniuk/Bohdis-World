@@ -1,8 +1,11 @@
 # snake.py - SNAKE for 1 or 2 players. Blue (P1) vs yellow (P2). Eat apples, grow,
 # don't crash into yourself or the other snake! No walls: go off one side of the
 # screen and you come back on the other.
+# After every 5 apples a GEM shows up for 7 seconds: 3 points. Be quick!
+# About to crash? The snake waits one step (its head turns red): your last chance to turn.
 # 2 players: an apple = 1 point. If the other snake crashes you get 3 points, then both
 # start again and the score keeps going. First to 20 wins!
+# 1 player: SLOW, NORMAL and FAST each keep their own best score.
 #   Title: LEFT/RIGHT = 1 or 2 players    L/R = slow, normal, fast    B = go    Y = menu
 #   Play:  d-pad = steer    hold A = faster (1 player)    START = pause
 import random
@@ -16,20 +19,29 @@ NAMES = ("UP", "DOWN", "LEFT", "RIGHT")
 DIRS = {"UP": (0, -1), "DOWN": (0, 1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 CRASH_POINTS = 3         # change these two to make your own rules!
 WIN_POINTS = 20
+GEM_POINTS = 3
+GEM_EVERY = 5            # apples
+GEM_TIME = 7             # seconds
 SPEEDS = (("SLOW", 4.5), ("NORMAL", 6.0), ("FAST", 8.0))     # moves per second at the start
 TOP_SPEED = 10.0         # faster than this and the controllers can't keep up
 BOOST = 1.6              # hold A in a 1-player game
 SLOPPY_MS = 150          # two arrows this close together = one thumb, a bit crooked
 ALONE_MS = 70
+BEST = ("slow", "score", "fast")          # where each speed keeps its best score
 APPLE = ["..b.", "888.", "8888", ".88."]   # 4x4 LEDs = a 2x2-cell apple
+GEM = ([".dd.", "d77d", "d77d", ".dd."], [".77.", "7dd7", "7dd7", ".77."])      # it sparkles
 
 
 class Snake:
     def __init__(self, cells, d, color):
         self.cells = cells        # head is the LAST cell
         self.d = d
+        self.way = d              # the way it really moved last
+        self.stuck = False        # waiting one step in front of a crash
         self.next = []
         self.color = color
+        self.shades = [mix(0, color, 0.45 + 0.55 * k / 6) for k in range(7)]     # tail to head
+        self.headcol = mix(color, WHITE, 0.55)
         self.grow = 0
         self.alive = True
         self.apples = 0           # points
@@ -49,7 +61,8 @@ class Snake:
         """True if the snake will really turn."""
         d = DIRS[name]
         last = self.next[-1] if self.next else self.d
-        if (d[0] == -last[0] and d[1] == -last[1]) or d == last:
+        back = self.way if self.stuck and not self.next else last
+        if (d[0] == -back[0] and d[1] == -back[1]) or d == last:
             return False          # no U-turns
         if len(self.next) >= 2:
             return False
@@ -91,8 +104,10 @@ class Snake:
 
 
 class App:
-    HELP = (("D-PAD", "STEER"), ("HOLD A", "FAST (1P)"), ("APPLE", "+1"), ("THEY CRASH", "+3"),
-            ("20 POINTS", "WINS"))
+    HELP = (("D-PAD", "STEER"), ("HOLD A", "FAST (1P)"), ("APPLE", "+1"), ("GEM", "+3"), ("THEY CRASH", "+3"))
+    gem = None         # where the gem is
+    gem_left = 0       # seconds until it is gone
+    eaten = 0          # apples in this game
     ARCADE = False     # nobody steers with the big buttons, so don't spend time on them
     NAME = "SNAKE"
     COLOR = 0x0060FF
@@ -124,8 +139,9 @@ class App:
         self.level = 1
         self.msg = None
         self.snakes = []
+        self.cheer = self.record = False
         self.t = 0
-        self.best = ctx.high("snake")
+        self.best = ctx.high("snake", BEST[self.level])
 
     def resumed(self, ctx):
         self.dirty = True
@@ -134,9 +150,10 @@ class App:
 
     def stop(self, ctx):
         if self.state in ("ready", "play") and self.players == 1:
-            ctx.set_high("snake", self.snakes[0].apples)      # quitting keeps your best score
+            ctx.set_high("snake", self.snakes[0].apples, BEST[self.level])      # quitting keeps your best score
 
     def new_game(self, ctx):
+        self.eaten = 0
         self.new_round([0, 0])
         self.winner = None
 
@@ -149,10 +166,10 @@ class App:
         self.speed = SPEEDS[getattr(self, "level", 1)][1]
         self.acc = 0
         self.count = 0
-        self.apple = None
-        self.place_apple()
+        self.apple = self.gem = None
+        self.apple = self.free_spot(first=True)
         self.state = "ready"
-        self.t = 0
+        self.t = ui.COUNT_STEP if any(points) else 0      # later rounds: only 2 - 1
 
     def occupied(self):
         s = set()
@@ -161,20 +178,33 @@ class App:
                 s.add(c)
         return s
 
-    def place_apple(self):
+    def free_spot(self, first=False):
+        """An empty place for an apple or a gem. The first apple of a round is not under the
+        3-2-1, and just as far from both snakes."""
         busy = self.occupied()
-        for _ in range(200):
+        for thing in (self.apple, self.gem):
+            busy.update(self.cells_of(thing))
+        for _ in range(300):
             x, y = random.randint(0, GW - 2), random.randint(0, GH - 2)
-            cells = ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))
-            if not any(c in busy for c in cells):
-                self.apple = (x, y)
-                return
-        self.apple = None
+            if any(c in busy for c in self.cells_of((x, y))):
+                continue
+            if first and (10 <= x <= 20 and 7 <= y <= 18 or not self.fair(x, y)):
+                continue
+            return (x, y)
+        return None
 
-    def apple_cells(self):
-        if self.apple is None:
+    def fair(self, x, y):
+        far = []
+        for sn in self.snakes:
+            hx, hy = sn.head()
+            far.append(min([min(abs(hx - cx), GW - abs(hx - cx)) + min(abs(hy - cy), GH - abs(hy - cy))
+                            for cx, cy in self.cells_of((x, y))]))      # (it can go round the edge)
+        return min(far) >= 5 and max(far) - min(far) <= 2
+
+    def cells_of(self, spot):
+        if spot is None:
             return ()
-        x, y = self.apple
+        x, y = spot
         return ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))
 
     # ---------------------------------------------------------------- logic
@@ -195,6 +225,9 @@ class App:
             return None
         if self.state == "over":
             self.one_pad = None
+            if self.cheer and self.t > 0.8:
+                self.cheer = False
+                ctx.sound.ui("win")
             if self.t > 1 and go:
                 self.begin(ctx, inp)
             elif self.t > 1 and inp.hit("Y"):
@@ -219,6 +252,10 @@ class App:
         fast = BOOST if self.players == 1 and pads[0].down("A") else 1
         self.acc += dt * self.speed * fast
         self.dirty = self.acc >= 1
+        if self.gem:
+            self.gem_left -= dt
+            if self.gem_left <= 0:
+                self.gem, self.dirty = None, True
         while self.acc >= 1 and self.state == "play":
             self.acc -= 1
             self.tick(ctx)
@@ -232,6 +269,7 @@ class App:
         d = (1 if inp.hit("R") else 0) - (1 if inp.hit("L") else 0)
         if d:
             self.level = (self.level + d) % len(SPEEDS)
+            self.best = ctx.high("snake", BEST[self.level])
             ctx.sound.ui("change")
         if go:
             self.begin(ctx, inp)
@@ -253,30 +291,40 @@ class App:
         self.new_game(ctx)
 
     def tick(self, ctx):
-        heads = []
+        heads, came = [], []
         for sn in self.snakes:
+            came.append(sn.d)
             if sn.next:
                 sn.d = sn.next.pop(0)
             hx, hy = sn.head()
             heads.append(((hx + sn.d[0]) % GW, (hy + sn.d[1]) % GH))   # % = wrap around
-        # bodies after this move (tails move away unless the snake is growing)
-        bodies = set()
-        for sn in self.snakes:
-            cells = sn.cells if sn.grow > 0 else sn.cells[1:]
-            for c in cells:
-                bodies.add(c)
-        for i, sn in enumerate(self.snakes):
-            crash = heads[i] in bodies
-            for j in range(len(heads)):
-                if j != i and heads[j] == heads[i]:
-                    crash = True
-            if crash:
-                sn.alive = False
-        if not all(sn.alive for sn in self.snakes):
+        waits = []                # these stand still for one step instead of crashing
+        while True:
+            # bodies after this move (tails move away unless the snake is growing or waiting)
+            bodies = set()
+            for i, sn in enumerate(self.snakes):
+                bodies.update(sn.cells if sn.grow > 0 or i in waits else sn.cells[1:])
+            crash = [i for i in range(len(heads)) if i not in waits and (heads[i] in bodies or any(
+                j != i and j not in waits and heads[j] == heads[i] for j in range(len(heads))))]
+            more = [i for i in crash if not self.snakes[i].stuck]
+            if not more:
+                break
+            waits += more
+        if crash:
+            for i in crash:
+                self.snakes[i].alive = False
             return self.end(ctx)
-        ate = False
-        apple = self.apple_cells()
+        for i in waits:
+            sn = self.snakes[i]
+            sn.stuck, sn.way = True, came[i]
+            sn.next = [d for d in sn.next if d != (-came[i][0], -came[i][1])]
+            ctx.sound.ui("tick")
+        ate = None
+        apple, gem = self.cells_of(self.apple), self.cells_of(self.gem)
         for i, sn in enumerate(self.snakes):
+            if i in waits:
+                continue
+            sn.stuck, sn.way = False, sn.d
             sn.cells.append(heads[i])
             if sn.grow > 0:
                 sn.grow -= 1
@@ -285,13 +333,20 @@ class App:
             if heads[i] in apple:
                 sn.grow += 3
                 sn.apples += 1
-                ate = True
-        if ate:
-            ctx.sound.ui("score")
+                ate = i
+            elif heads[i] in gem:
+                sn.apples += GEM_POINTS
+                self.gem = None
+                ctx.sound.ui("start", 5 * i)
+        if ate is not None:
+            ctx.sound.ui("score", 5 * ate)        # yellow's apples sound a bit higher
             self.speed = min(TOP_SPEED, self.speed + 0.25)
-            self.place_apple()
-            if len(self.snakes) == 2 and max(sn.apples for sn in self.snakes) >= WIN_POINTS:
-                self.end(ctx)
+            self.eaten += 1
+            self.apple = self.free_spot()
+            if self.eaten % GEM_EVERY == 0:
+                self.gem, self.gem_left = self.free_spot(), GEM_TIME
+        if len(self.snakes) == 2 and max(sn.apples for sn in self.snakes) >= WIN_POINTS:
+            self.end(ctx)
 
     def end(self, ctx):
         self.state = "over"
@@ -306,9 +361,10 @@ class App:
                 self.state = "crash"
             self.winner = 0 if a == b else (1 if a > b else 2)
         else:
-            self.record = ctx.set_high("snake", self.snakes[0].apples)
-            self.best = ctx.high("snake")
-        ctx.sound.ui("crash")
+            self.record = ctx.set_high("snake", self.snakes[0].apples, BEST[self.level])
+            self.best = ctx.high("snake", BEST[self.level])
+        self.cheer = self.state == "over" and (len(self.snakes) == 2 or self.record)
+        ctx.sound.ui("crash" if len(alive) < len(self.snakes) else "score")
 
     # ---------------------------------------------------------------- drawing
     def draw_title(self, ctx, g):
@@ -318,11 +374,11 @@ class App:
         g.text("< {} PLAYER{} >".format(self.players, "S" if two else ""), 32, 18, WHITE, align="center")
         g.text("L  {}  R".format(SPEEDS[self.level][0]), 32, 25, 0x29ADFF, align="center")
         if two:
-            g.text("APPLE +1", 32, 34, 0x00E436, align="center")
+            g.text("APPLE +1 GEM +{}".format(GEM_POINTS), 32, 34, 0x00E436, align="center")
             g.text("THEY CRASH +{}".format(CRASH_POINTS), 32, 41, 0xFFA300, align="center")
             g.text("FIRST TO {}!".format(WIN_POINTS), 32, 48, 0xFF77A8, align="center")
         else:
-            g.text("EAT AND GROW", 32, 34, 0x00E436, align="center")
+            g.text("APPLE +1 GEM +{}".format(GEM_POINTS), 32, 34, 0x00E436, align="center")
             g.text("HOLD A = FASTER", 32, 41, 0xFFA300, align="center")
             g.text("BEST {}".format(self.best), 32, 48, 0x909090, align="center")
         if ui.bare(ctx, g, "PLUG IN A PAD"):
@@ -346,14 +402,15 @@ class App:
             g.text("HI {:02d}".format(self.best), 36, 0, 0x707070, font=BIG)
         if self.apple is not None:
             g.icon(APPLE, X0 + 2 * self.apple[0], Y0 + 2 * self.apple[1])
+        if self.gem is not None and (self.gem_left > 2 or int(self.gem_left * 5) % 2):
+            g.icon(GEM[int(self.gem_left * 4) % 2], X0 + 2 * self.gem[0], Y0 + 2 * self.gem[1])
         for sn in s:
             n = len(sn.cells)
             for i, (cx, cy) in enumerate(sn.cells):
-                f = 0.45 + 0.55 * (i * 6 // max(1, n - 1)) / 6     # tail fades (6 steps)
-                col = mix(0, sn.color, f)
+                col = sn.shades[i * 6 // max(1, n - 1)]            # tail fades (6 steps)
                 if i == n - 1:
-                    col = mix(sn.color, WHITE, 0.55)
-                    if not sn.alive and int(self.t * 6) % 2:
+                    col = sn.headcol
+                    if sn.stuck and sn.alive or not sn.alive and int(self.t * 6) % 2:
                         col = 0xFF0000
                 g.rect(X0 + 2 * cx, Y0 + 2 * cy, 2, 2, col)
         if self.state == "ready":
@@ -378,6 +435,7 @@ class App:
                 else:
                     g.text("DRAW!", 32, 27, WHITE, align="center")
             else:
-                g.text("NEW BEST!" if getattr(self, "record", False) else "GAME OVER", 32, 27, WHITE, align="center")
+                g.text("NEW BEST {}!".format(s[0].apples) if self.record else "GAME OVER", 32, 27,
+                       0xFFEC27 if self.record else WHITE, align="center")
             g.text("B=AGAIN", 32, 35, 0x909090, align="center")
             g.text("Y=TITLE", 32, 42, 0x909090, align="center")

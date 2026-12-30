@@ -9,9 +9,11 @@ interface SimpleAuthFormProps {
   mode: 'signin' | 'signup';
   onModeChange?: (mode: 'signin' | 'signup') => void;
   onSuccess?: () => void;
+  /** Came from "BOHDI, LOG IN": show his first login right away if it is still there. */
+  forBohdi?: boolean;
 }
 
-export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthFormProps) {
+export function SimpleAuthForm({ mode, onModeChange, onSuccess, forBohdi = false }: SimpleAuthFormProps) {
   const { signInWithUsername, signUpWithUsername } = useAuth();
   
   const [username, setUsername] = useState('');
@@ -20,6 +22,8 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
   const [signupCode, setSignupCode] = useState('');
   const [signupCodeRequired, setSignupCodeRequired] = useState(false);
   const [bohdiClaimAvailable, setBohdiClaimAvailable] = useState(false);
+  const [claiming, setClaiming] = useState(forBohdi);
+  const [asked, setAsked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -27,6 +31,8 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
     getAuthConfig().then(config => {
       setSignupCodeRequired(config.signupCodeRequired);
       setBohdiClaimAvailable(config.bohdiClaimAvailable);
+      if (!config.bohdiClaimAvailable) setClaiming(false);
+      setAsked(true);
     });
   }, []);
 
@@ -77,22 +83,30 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
     hover:translate-y-[-2px] active:translate-y-[2px]
   `;
 
+  if (claiming && !asked) return <p className="font-pixel text-foamy-green text-xs text-center animate-pulse py-8">ONE MOMENT...</p>;
+
   return (
     <div className="w-full max-w-sm">
       {mode === 'signin' && (
         <BohdiClaim
+          key={String(asked)}
+          startOpen={claiming}
+          onClose={() => setClaiming(false)}
           available={bohdiClaimAvailable}
           onClaimed={() => setBohdiClaimAvailable(false)}
           onSuccess={onSuccess}
         />
       )}
+      {!(claiming && bohdiClaimAvailable && mode === 'signin') && (
       <form onSubmit={handleSubmit} className="space-y-4 w-full">
       {/* Username Input */}
       <div>
-        <label className="block font-lcd text-gray-300 mb-2 text-sm">
+        <label htmlFor="username" className="block font-lcd text-gray-300 mb-2 text-sm">
           USERNAME
         </label>
         <input
+          id="username"
+          name="username"
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
@@ -103,6 +117,9 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
           maxLength={20}
           pattern="[a-zA-Z0-9_]+"
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
         />
       </div>
 
@@ -125,10 +142,12 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
 
       {/* Password Input */}
       <div>
-        <label className="block font-lcd text-gray-300 mb-2 text-sm">
+        <label htmlFor="password" className="block font-lcd text-gray-300 mb-2 text-sm">
           PASSWORD
         </label>
         <input
+          id="password"
+          name="password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -199,6 +218,7 @@ export function SimpleAuthForm({ mode, onModeChange, onSuccess }: SimpleAuthForm
         </button>
       </div>
       </form>
+      )}
     </div>
   );
 }

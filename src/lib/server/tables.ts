@@ -16,12 +16,22 @@ export const TABLES = {
   problemAttempts: 'bohdi_problem_attempts',
   levels: 'bohdi_levels',
   pixelClock: 'bohdi_pixel_clock',
+  clockDevices: 'bohdi_clock_devices',
+  clockJobs: 'bohdi_clock_jobs',
+  clockApps: 'bohdi_clock_apps',
 } as const;
 
 export const RPC = {
   registerLoginFailure: 'bohdi_register_login_failure',
   registerClaimAttempt: 'bohdi_register_claim_attempt',
   giftCoins: 'bohdi_gift_coins',
+  startClockPair: 'bohdi_start_clock_pair',
+  registerClockPairTry: 'bohdi_register_clock_pair_try',
+  registerClockDadTry: 'bohdi_register_clock_dad_try',
+  expireClockJobs: 'bohdi_expire_clock_jobs',
+  addClockJob: 'bohdi_add_clock_job',
+  claimClockJobs: 'bohdi_claim_clock_jobs',
+  saveClockApp: 'bohdi_save_clock_app',
 } as const;
 
 export const EMBEDS = {

@@ -6,6 +6,8 @@
 #   q.correct                    which one is right (0-3)
 # Wrong answers are "good mistakes": off by one, digits swapped, wrong operation,
 # doing the sum left-to-right instead of times first, flipping one binary bit...
+# They are never silly (12 - 9 is not 21), and often end in the same digit as the right
+# answer, so looking at the last digit only is not enough.
 import random
 
 KINDS = ("add", "sub", "add2", "sub2", "times", "div", "missing",
@@ -62,28 +64,33 @@ def swap_digits(n):
     return int(s[-1] + s[1:-1] + s[0]) if len(s) > 2 else int(s[1] + s[0])
 
 
-def pick_wrong(answer, specific, rng, lo=0, fmt=str, maxlen=6, near=None):
+def pick_wrong(answer, specific, rng, lo=1, fmt=str, maxlen=6, wide=False):
     """3 different wrong answers (as text): the 'good mistakes' in `specific` first,
-    then off-by-one / swapped digits, then numbers nearby."""
+    then off-by-one / swapped digits, then numbers nearby.
+    wide = True: a good mistake may be far away (2^7 is not 14)."""
     ans_s = fmt(answer)
     out = []
 
-    def add(v):
+    def add(v, far=False):
         if v is None or v < lo or len(out) >= 3:
             return
+        if not far and not answer / 3 - 3 <= v <= answer * 2 + 10:
+            return                # nobody would believe that one
         s = fmt(v)
         if s != ans_s and s not in out and len(s) <= maxlen:
             out.append(s)
 
     spec = list(specific)
     shuffle(spec, rng)
+    if fmt is str and answer > 12 and rng.randint(1, 5) <= 3:
+        add(answer + (10 if answer < 20 or rng.randint(0, 1) else -10))     # same last digit
     for v in spec[:2]:
-        add(v)
+        add(v, wide)
     generic = [answer + 1, answer - 1, swap_digits(answer), answer + 10, answer - 10, answer + 2, answer - 2]
-    if near:
-        generic = list(near) + generic
     shuffle(generic, rng)
-    for v in spec[2:] + generic:
+    for v in spec[2:]:
+        add(v, wide)
+    for v in generic:
         add(v)
     k = 3
     while len(out) < 3:
@@ -95,18 +102,18 @@ def pick_wrong(answer, specific, rng, lo=0, fmt=str, maxlen=6, near=None):
 # ---------------------------------------------------------------- the kinds
 def q_add(d, rng):
     top = 9 + 2 * d
-    a, b = rng.randint(1, top), rng.randint(1, top)
+    a, b = rng.randint(2, top), rng.randint(2, top)
     ans = a + b
     return Q("add", "{} + {} = ?".format(a, b), str(ans),
              pick_wrong(ans, [a * b, abs(a - b), ans + 1, ans - 1], rng), rng)
 
 
 def q_sub(d, rng):
-    a = rng.randint(3, 12 + 2 * d)
-    b = rng.randint(1, a - 1)
+    a = rng.randint(5, 12 + 2 * d)
+    b = rng.randint(2, a - 1)
     ans = a - b
     return Q("sub", "{} - {} = ?".format(a, b), str(ans),
-             pick_wrong(ans, [a + b, ans + 1, ans - 1, b - a if b > a else None], rng), rng)
+             pick_wrong(ans, [a + b, ans + 1, ans - 1, b], rng), rng)
 
 
 def q_add2(d, rng):
@@ -189,12 +196,12 @@ def q_powers(d, rng):
     elif form == 2:
         n = rng.randint(2, min(15, 8 + d))
         ans = n
-        t, spec = "√{} = ?".format(n * n), [n * n // 2, n + 1, n - 1, 2 * n]
+        t, spec = "√{} = ?".format(n * n), [n + 1, n - 1, 2 * n]
     else:
         k = rng.randint(1, min(12, 5 + d))
         ans = k
-        t, spec = "2^? = {}".format(2 ** k), [k + 1, k - 1, 2 ** k // 2, 2 * k]
-    return Q("powers", t, str(ans), pick_wrong(ans, spec, rng), rng)
+        t, spec = "2^? = {}".format(2 ** k), [k + 1, k - 1, 2 ** k // 2 if k < 6 else k + 2, 2 * k]
+    return Q("powers", t, str(ans), pick_wrong(ans, spec, rng, wide=True), rng)
 
 
 def q_order(d, rng):
@@ -219,7 +226,7 @@ def q_order(d, rng):
     else:                               # a x b + c x e
         a, b, c, e = rng.randint(2, 9), rng.randint(2, 9), rng.randint(2, 9), rng.randint(2, 9)
         t, ans, trap = "{}x{} + {}x{}".format(a, b, c, e), a * b + c * e, (a * b + c) * e
-    return Q("order", t, str(ans), pick_wrong(ans, [trap, ans + 1, ans - 1], rng), rng, text2="= ?")
+    return Q("order", t, str(ans), pick_wrong(ans, [trap, ans + 1, ans - 1], rng, wide=True), rng, text2="= ?")
 
 
 PRIMES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47)
@@ -314,22 +321,24 @@ def q_hexbin(d, rng):
         n = rng.randint(2, top_b)
         bits = [n ^ (1 << k) for k in range(6) if (1 << k) <= n * 2]
         spec = bits + [int(_rev(_bin(n)), 2), len(_bin(n))]
-        return Q("hexbin", "0b{} = ?".format(_bin(n)), str(n), pick_wrong(n, spec, rng), rng)
+        return Q("hexbin", "0b{} = ?".format(_bin(n)), str(n), pick_wrong(n, spec, rng, wide=True), rng,
+                 text2="32 16 8 4 2 1" if n > 31 else "16 8 4 2 1" if n > 15 else "8 4 2 1")    # what each bit is worth
     if form == 1:                       # decimal -> binary
         n = rng.randint(2, top_b)
         spec = [n ^ (1 << k) for k in range(6) if (1 << k) <= n * 2] + [n + 1, n - 1, int(_rev(_bin(n)), 2)]
         return Q("hexbin", "{} IN BINARY?".format(n), _bin(n),
-                 pick_wrong(n, spec, rng, lo=1, fmt=_bin), rng, text2="0b...")
+                 pick_wrong(n, spec, rng, fmt=_bin, wide=True), rng, text2="0b...")
     if form == 2:                       # hex -> decimal
         n = rng.randint(10, top_h)
         hi, lo_ = n // 16, n % 16
         spec = [hi * 10 + lo_, n + 16, n - 16, lo_ * 16 + hi, n + 1, n - 1]
-        return Q("hexbin", "0x{} = ?".format(_hex(n)), str(n), pick_wrong(n, spec, rng), rng)
+        return Q("hexbin", "0x{} = ?".format(_hex(n)), str(n), pick_wrong(n, spec, rng, wide=True), rng,
+                 text2="A=10 ... F=15")
     n = rng.randint(10, top_h)          # decimal -> hex
     hi, lo_ = n // 16, n % 16
     spec = [lo_ * 16 + hi, n + 16, n - 16, n + 1, n - 1, int(str(n), 16) if n < 100 else n + 32]
     return Q("hexbin", "{} IN HEX?".format(n), _hex(n),
-             pick_wrong(n, spec, rng, lo=1, fmt=_hex), rng, text2="0x...")
+             pick_wrong(n, spec, rng, fmt=_hex, wide=True), rng, text2="0x...")
 
 
 MAKERS = {"add": q_add, "sub": q_sub, "add2": q_add2, "sub2": q_sub2, "times": q_times,
@@ -345,12 +354,33 @@ def make(kind, d=0, rng=random):
     return MAKERS[kind](d, rng)
 
 
+class Fresh:
+    """Makes questions, but not one of the last 12 again, and not the same answer twice in a row."""
+
+    def __init__(self, rng=random):
+        self.rng = rng
+        self.old = []
+        self.answer = None
+
+    def make(self, kind, d=0):
+        for _ in range(12):
+            q = make(kind, d, self.rng)
+            if q.text not in self.old and q.answer != self.answer:
+                break
+        self.old.append(q.text)
+        if len(self.old) > 12:
+            self.old.pop(0)
+        self.answer = q.answer
+        return q
+
+
 # ---------------------------------------------------------------- MATH CLIMB rules
 # (kind, how many levels it lasts). After the last stage every question is mixed.
 STAGES = (("add", 2), ("sub", 2), ("add2", 2), ("sub2", 2), ("times", 3), ("div", 3),
           ("missing", 3), ("powers", 3), ("order", 3), ("pattern", 3), ("hexbin", 3))
-SECONDS = {"add": 12, "sub": 12, "add2": 15, "sub2": 15, "times": 12, "div": 14, "missing": 15,
-           "powers": 14, "order": 18, "pattern": 20, "hexbin": 20}
+SECONDS = {"add": 12, "sub": 12, "add2": 15, "sub2": 18, "times": 12, "div": 14, "missing": 16,
+           "powers": 16, "order": 20, "pattern": 22, "hexbin": 28}
+FAST = 0.6             # answered with more than this part of the time left = half the points extra
 MIXED_FROM = sum(n for _, n in STAGES) + 1     # level 30
 
 
@@ -375,11 +405,13 @@ def stage_starts(best=1):
 
 
 def time_limit(level, kind):
-    base = SECONDS.get(kind, 18)
-    f = 1 - (level - 1) * 0.02
-    if f < 0.45:
-        f = 0.45
-    return base * f
+    """New kinds of questions are hard enough: the clock only gets really tough in MIXED."""
+    f = 1 - (level - 1) * 0.007
+    if level > MIXED_FROM:
+        f -= (level - MIXED_FROM) * 0.02
+    if f < 0.5:
+        f = 0.5
+    return SECONDS.get(kind, 18) * f
 
 
 class Climb:
@@ -395,25 +427,28 @@ class Climb:
         self.score = 0
         self.best_level = level
         self.over = False
+        self.gain = 0            # points for the last answer
         self.q = None
         self.kind = None
+        self.fresh = Fresh(rng)
 
     def question(self):
         kind, d = stage(self.level)
         if kind == "mixed":
             kind = KINDS[self.rng.randint(0, len(KINDS) - 1)]
         self.kind = kind
-        self.q = make(kind, d, self.rng)
+        self.q = self.fresh.make(kind, d)
         self.limit = time_limit(self.level, kind)
         return self.q
 
-    def answer(self, idx):
+    def answer(self, idx, fast=False):
         """idx = chosen option (0-3), or None for 'ran out of time'. Returns
         'right', 'wrong' or 'drop' (wrong + dropped a level), and sets .over at 0 lives."""
         if idx is not None and idx == self.q.correct:
             self.streak += 1
             self.misses = 0
-            self.score += 10 * self.level + 2 * min(self.streak, 10)
+            self.gain = 10 * self.level + 2 * min(self.streak, 10) + (5 * self.level if fast else 0)
+            self.score += self.gain
             self.level += 1
             if self.level > self.best_level:
                 self.best_level = self.level

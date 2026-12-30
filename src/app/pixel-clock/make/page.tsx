@@ -1,141 +1,173 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Save } from 'lucide-react';
+import { Play, Plus, Save } from 'lucide-react';
+import { Btn, Note, Panel } from '@/components/pixelClock/bits';
+import { CodeEditor, type CodeEditorHandle } from '@/components/pixelClock/CodeEditor';
+import { NewApp } from '@/components/pixelClock/NewApp';
 import { PageTitle } from '@/components/pixelClock/PixelClockNav';
 import { PixelOSPlayer, type PixelOSPlayerHandle } from '@/components/pixelClock/PixelOSPlayer';
-import { SaveNote } from '@/components/pixelClock/SaveNote';
-import { usePixelProgress } from '@/lib/pixelClock/useProgress';
+import { ToTheClock } from '@/components/pixelClock/ToTheClock';
+import { useApps, type AppVersion, type MyApp } from '@/lib/pixelClock/useApps';
+import { useClock } from '@/lib/pixelClock/useClock';
 
-const MAX = 30_000;
+const SAVE_AFTER_MS = 1500;
+const HEADER = `# YOUR OWN APP
+# Move the star with the d-pad. Catch the sparkle! A = another color.
+# Lines with # are notes for people. Python skips them.
+# TRY THIS: change something small, press RUN, and see what happens.
 
-async function fetchTemplate(): Promise<string> {
+`;
+
+async function fetchExample(): Promise<string> {
   const manifest = await (await fetch('/pixelos/manifest.json')).json();
-  return (await fetch(`/pixelos/firmware/apps/_my_app.py?v=${manifest.version}`)).text();
+  const code = await (await fetch(`/pixelos/firmware/apps/_my_app.py?v=${manifest.version}`)).text();
+  // Its first comment is about copying files to the clock. Here a button does that.
+  return code.replace(/^(?:#.*\n|\s*\n)+/, HEADER);
 }
 
 export default function MakeYourOwnAppPage() {
-  const { progress, loaded, update, saveState, signedIn } = usePixelProgress();
+  const [example, setExample] = useState<string | null>(null);
+  const apps = useApps(example);
+  const { app, names, signedIn, save: saveApp } = apps;
+  const clock = useClock(signedIn);
   const player = useRef<PixelOSPlayerHandle>(null);
-  const [edited, setCode] = useState<string | null>(null);
-  const [template, setTemplate] = useState<string>('');
-  const [log, setLog] = useState<string[]>([]);
+  const editor = useRef<CodeEditorHandle>(null);
   const [ready, setReady] = useState(false);
-  const [dirty, setDirty] = useState(false);
-  const editor = useRef<HTMLTextAreaElement>(null);
-  const gutter = useRef<HTMLDivElement>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const [choosing, setChoosing] = useState(false);
+  // What is in the box when it isn't saved yet. It belongs to one app.
+  const [draft, setDraft] = useState<{ slug: string; code: string } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const unsaved = useRef<{ app: MyApp; code: string } | null>(null);
 
-  useEffect(() => { fetchTemplate().then(setTemplate).catch(() => setTemplate('')); }, []);
-  // Until he types: his saved app, else the example from the clock (apps/_my_app.py).
-  const code = edited ?? (loaded ? (progress.myAppCode ?? (template || null)) : null);
+  useEffect(() => { fetchExample().then(setExample).catch(() => setExample('')); }, []);
+  const code = app ? (draft?.slug === app.slug ? draft.code : app.code) : null;
+  const dirty = Boolean(app && code !== app.code);
 
-  const onLog = useCallback((line: string) => {
-    if (/^app: /.test(line) || /^I2C found|^time synced/.test(line)) return;
-    setLog((lines) => [...lines.slice(-60), line]);
+  const save = useCallback(async (keep: boolean): Promise<MyApp | null> => {
+    clearTimeout(timer.current);
+    if (!app || code === null) return null;
+    unsaved.current = null;
+    if (!code.trim()) return null;
+    return saveApp(app.slug, app.title, code, keep);
+  }, [app, code, saveApp]);
+
+  const change = (next: string) => {
+    if (!app) return;
+    setDraft({ slug: app.slug, code: next });
+    unsaved.current = { app, code: next };
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      unsaved.current = null;
+      if (next.trim()) void saveApp(app.slug, app.title, next, false);
+    }, SAVE_AFTER_MS);
+  };
+  // Leaving the page (or the iPad goes to sleep) with something unsaved: save it now.
+  useEffect(() => {
+    const flush = () => {
+      const last = unsaved.current;
+      if (!last || (document.visibilityState !== 'hidden' && document.body.contains(document.getElementById('my-app-code')))) return;
+      clearTimeout(timer.current);
+      unsaved.current = null;
+      if (last.code.trim()) void saveApp(last.app.slug, last.app.title, last.code, false, true);
+    };
+    document.addEventListener('visibilitychange', flush);
+    return () => { document.removeEventListener('visibilitychange', flush); flush(); };
+  }, [saveApp]);
+
+  const onLog = useCallback((text: string) => {
+    if (/^(app: |I2C found|time synced|controller found)/.test(text)) return;
+    setLog((lines) => [...lines.slice(-60), text]);
   }, []);
 
-  const save = () => {
-    if (code === null) return;
-    update({ myAppCode: code });
-    setDirty(false);
+  const run = async () => {
+    if (!app || code === null) return;
+    void save(true);
+    const ok = player.current?.runApp(code, `my_${app.slug}`);
+    setLog([ok ? 'Running your app! START = pause. SELECT twice = back to the menu.' : 'PixelOS is still loading. Try RUN again in a moment.']);
+    if (ok && window.innerWidth < 1024) document.getElementById('player')?.scrollIntoView({ behavior: 'smooth' });
   };
-
-  const run = () => {
-    if (code === null) return;
+  const switchTo = async (slug: string) => {
+    if (dirty) await save(false);
+    setChoosing(false);
     setLog([]);
-    save();
-    const ok = player.current?.runApp(code);
-    if (!ok) setLog(['PixelOS is still loading. Try RUN again in a moment.']);
-    else setLog(['Running your app! START = pause. SELECT twice = back to the menu.']);
+    await apps.open(slug);
+  };
+  const goBack = async (version: AppVersion) => {
+    if (!app) return;
+    await save(true);          // what he has now stays in the list
+    setDraft(null);
+    await saveApp(app.slug, app.title, version.code, true);
   };
 
-  const reset = () => {
-    if (!template) return;
-    if (!window.confirm('Start over from the example app? Your changes will be replaced.')) return;
-    setCode(template);
-    setDirty(true);
-  };
-
-  const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    const el = event.currentTarget;
-    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); run(); return; }
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); save(); return; }
-    if (event.key !== 'Tab') return;
-    event.preventDefault();
-    const { selectionStart: start, selectionEnd: end, value } = el;
-    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
-    if (event.shiftKey) {
-      const remove = value.slice(lineStart, lineStart + 4).match(/^ {1,4}/)?.[0].length ?? 0;
-      const next = value.slice(0, lineStart) + value.slice(lineStart + remove);
-      setCode(next);
-      requestAnimationFrame(() => el.setSelectionRange(Math.max(lineStart, start - remove), Math.max(lineStart, end - remove)));
-    } else {
-      const next = value.slice(0, start) + '    ' + value.slice(end);
-      setCode(next);
-      requestAnimationFrame(() => el.setSelectionRange(start + 4, start + 4));
-    }
-    setDirty(true);
-  };
-
-  const lines = (code ?? '').split('\n').length;
+  // An error from Python says which line of his file it was.
+  const crashed = app && log.join('\n').match(new RegExp(`my_${app.slug}\\.py", line (\\d+)`, 'g'))?.at(-1)?.match(/(\d+)$/)?.[1];
+  const badLine = crashed ? Number(crashed) : undefined;
 
   return (
-    <>
-      <PageTitle title="MAKE YOUR OWN APP" sub="This is apps/_my_app.py from the clock. Change it, press RUN, and play it on the screen." />
-      <SaveNote state={saveState} signedIn={signedIn} />
+    <div data-no-jump>
+      <PageTitle title="MAKE AN APP" sub="Change the code. RUN it here. Then put it on your real clock!" />
+      <div className="flex flex-wrap gap-2 mb-5" role="group" aria-label="My apps">
+        {(names?.length ? names : app ? [app] : []).map(({ slug, title }) => (
+          <Btn key={slug} tone={app?.slug === slug && !choosing ? 'blue' : 'dark'} aria-pressed={app?.slug === slug} className="uppercase" onClick={() => void switchTo(slug)}>{title}</Btn>
+        ))}
+        <Btn tone="green" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Plus size={16} /> NEW APP</Btn>
+      </div>
+      {apps.error && <Note tone="bad" className="mb-4">{apps.error}</Note>}
+      {choosing && example !== null && (
+        <NewApp example={example} onClose={() => setChoosing(false)} onCreate={async (title, source) => {
+          if (dirty) await save(false);
+          const ok = await apps.create(title, source);
+          if (ok) { setDraft(null); setChoosing(false); setLog([]); }
+          return ok;
+        }} />
+      )}
+
       <div className="grid lg:grid-cols-2 gap-6 items-start">
-        <div>
-          <div className="flex flex-wrap gap-2 mb-2">
-            <button type="button" onClick={run} disabled={!ready || code === null}
-              className="flex items-center gap-2 px-4 py-3 bg-foamy-green text-pixel-black border-4 border-pixel-black font-pixel text-xs disabled:opacity-50" style={{ boxShadow: '3px 3px 0 #000' }}>
-              <Play size={16} /> RUN
-            </button>
-            <button type="button" onClick={save} disabled={code === null}
-              className="flex items-center gap-2 px-4 py-3 bg-ocean-blue text-white border-4 border-pixel-black font-pixel text-xs disabled:opacity-50" style={{ boxShadow: '3px 3px 0 #000' }}>
-              <Save size={16} /> SAVE{dirty ? '*' : ''}
-            </button>
-            <button type="button" onClick={reset} disabled={!template}
-              className="flex items-center gap-2 px-4 py-3 bg-[#333] text-white border-4 border-pixel-black font-pixel text-xs disabled:opacity-50" style={{ boxShadow: '3px 3px 0 #000' }}>
-              <RotateCcw size={16} /> START OVER
-            </button>
-          </div>
-          <div className="flex border-4 border-pixel-shadow bg-[#0d1117] h-[560px]">
-            <div ref={gutter} aria-hidden className="select-none overflow-hidden py-3 px-2 text-right font-mono text-xs leading-5 text-gray-600 bg-[#0a0d12] min-w-[3rem]">
-              {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
+        <div className="space-y-5 min-w-0">
+          <div>
+            <div className="flex flex-wrap items-center gap-3 mb-3">
+              <Btn tone="green" disabled={!ready || code === null} onClick={() => void run()}><Play size={16} /> 1. RUN</Btn>
+              <Btn disabled={code === null || !dirty} onClick={() => void save(true)}><Save size={16} /> SAVE</Btn>
+              <span className="font-lcd text-lg text-gray-200 bg-pixel-black px-2" role="status">
+                {dirty ? 'Saving soon...' : signedIn ? 'Saved ✓' : 'Saved on this device'}
+              </span>
             </div>
-            <label htmlFor="my-app-code" className="sr-only">Your app&apos;s Python code</label>
-            <textarea
-              id="my-app-code"
-              ref={editor}
-              value={code ?? 'Loading the example app...'}
-              readOnly={code === null}
-              onChange={(event) => { setCode(event.target.value.slice(0, MAX)); setDirty(true); }}
-              onKeyDown={onKeyDown}
-              onScroll={(event) => { if (gutter.current) gutter.current.scrollTop = event.currentTarget.scrollTop; }}
-              spellCheck={false}
-              autoCapitalize="none"
-              autoCorrect="off"
-              autoComplete="off"
-              wrap="off"
-              className="flex-1 resize-none bg-transparent text-[#e6edf3] font-mono text-xs leading-5 p-3 outline-none overflow-auto"
-              data-testid="my-app-editor"
-            />
+            <CodeEditor ref={editor} value={code} badLine={badLine} onChange={change} onRun={() => void run()} onSave={() => void save(true)} />
           </div>
-          <p className="font-lcd text-gray-300 text-sm mt-2 inline-block bg-pixel-black px-2">Tab = 4 spaces (Python cares about spaces!). Ctrl/⌘ + Enter = RUN. Ctrl/⌘ + S = SAVE.</p>
-          <div className="mt-3 p-3 bg-black border-4 border-pixel-shadow font-mono text-xs text-gray-200 h-40 overflow-auto whitespace-pre-wrap" aria-live="polite" data-testid="my-app-log">
-            <div className="font-pixel text-[9px] text-foamy-green mb-1">MESSAGES</div>
-            {log.length === 0 ? <span className="text-gray-500">Errors and print() messages show up here.</span> : log.join('\n')}
+          <div className="p-3 bg-black border-4 border-pixel-shadow font-mono text-sm text-gray-200 max-h-56 min-h-24 overflow-auto whitespace-pre-wrap break-words" aria-live="polite" data-testid="my-app-log">
+            <div className="font-pixel text-[9px] text-foamy-green mb-2">MESSAGES</div>
+            {log.length === 0 ? <span className="text-gray-400">Errors and print() messages show up here.</span> : log.join('\n')}
+            {badLine && <div className="mt-2"><Btn tone="orange" onClick={() => editor.current?.goToLine(badLine)}>SHOW ME LINE {badLine}</Btn></div>}
           </div>
         </div>
-        <div>
-          <PixelOSPlayer ref={player} onLog={onLog} onReady={() => setReady(true)} showAppButtons />
+        <div id="player" className="scroll-mt-20 min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+          <PixelOSPlayer ref={player} onLog={onLog} onReady={() => setReady(true)} showAppButtons={false} />
+        </div>
+        <div className="space-y-5 min-w-0">
+          {app && <ToTheClock key={app.slug} clock={clock} signedIn={signedIn} app={app} codeHash={dirty ? null : app.codeHash} save={() => save(true)} goToLine={(line) => editor.current?.goToLine(line)} />}
+          {app && <Versions app={app} current={code} onBack={(v) => void goBack(v)} onDelete={() => { setDraft(null); clearTimeout(timer.current); unsaved.current = null; void apps.remove(app.slug); }} saved={Boolean(names?.some((n) => n.slug === app.slug))} />}
         </div>
       </div>
-      <div className="mt-6 p-4 bg-pixel-black border-4 border-pixel-shadow font-lcd text-lg text-gray-200">
-        <h2 className="font-pixel text-[10px] text-foamy-green mb-2">PUT IT ON THE REAL CLOCK</h2>
-        When it works here, save the same code on the clock&apos;s CIRCUITPY drive as <code className="text-white">apps/my_app.py</code>{" "}
-        (no <code>_</code> at the front). The clock restarts and your app is in the menu.
-      </div>
-    </>
+    </div>
+  );
+}
+
+function Versions({ app, current, saved, onBack, onDelete }: { app: MyApp; current: string | null; saved: boolean; onBack: (version: AppVersion) => void; onDelete: () => void }) {
+  return (
+    <Panel title="OLDER VERSIONS">
+      <p className="font-lcd text-lg text-gray-300 mb-3 leading-snug">Broke something? Go back. Every RUN and every CHECK keeps a version.</p>
+      <ul className="space-y-2 max-h-72 overflow-y-auto">
+        {app.versions.map((v) => (
+          <li key={v.n} className="flex items-center justify-between gap-3 bg-[#1c1c1c] p-2">
+            <span className="font-lcd text-xl text-white">Version {v.n} <span className="block sm:inline text-gray-400 text-lg">{new Date(v.savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></span>
+            {v.code === current ? <span className="font-pixel text-[9px] text-foamy-green px-2">THIS ONE</span> : <Btn onClick={() => onBack(v)}>GO BACK TO THIS</Btn>}
+          </li>
+        ))}
+        {app.versions.length === 0 && <li className="font-lcd text-xl text-gray-400">None yet. Press RUN!</li>}
+      </ul>
+      {saved && <button type="button" className="mt-4 min-h-11 font-lcd text-lg text-gray-400 underline" onClick={() => { if (window.confirm(`Delete ${app.title} and all its versions here? You can't undo this.`)) onDelete(); }}>Delete this app</button>}
+    </Panel>
   );
 }

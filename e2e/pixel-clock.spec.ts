@@ -1,5 +1,5 @@
 // Playwright smoke test: PixelOS really runs in the browser.
-//   npx playwright test            (starts `next start` on :3210 unless BASE_URL is set)
+//   npx playwright test            (needs `npm run build`; starts the site with a pretend clock and database on :3230 unless BASE_URL is set)
 //   BASE_URL=https://<preview>.vercel.app npx playwright test
 import { expect, test, type Page } from '@playwright/test';
 
