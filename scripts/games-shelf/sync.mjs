@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, mkdirSync, cpSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { site, defaultSource } from './paths.mjs';
+import { site } from './paths.mjs';
 import { build } from './build.mjs';
 
 const args = process.argv.slice(2);
-const source = resolve(args.find((arg) => !arg.startsWith('--')) || defaultSource);
 const refIndex = args.indexOf('--ref');
+const sourceArg = args.find((arg, i) => !arg.startsWith('--') && (refIndex < 0 || i !== refIndex + 1)) || process.env.GAMES_SOURCE;
+if (!sourceArg) fail('say where the source repository is: npm run games:sync -- path/to/source-repo (or set GAMES_SOURCE)');
+const source = resolve(sourceArg);
 const ref = refIndex >= 0 ? args[refIndex + 1] : 'master';
 const SKIP = ['petgame']; // Toy for very small children; not offered here.
 const upstreamFiles = ['LICENSE', 'SOURCE.md', 'version.js', 'lib/chogan.css', 'lib/chogan.js', 'lib/cue.js', 'lib/early.js'];
@@ -44,6 +46,23 @@ function gitShow(path) {
 function extract(buffer, target) {
   const result = spawnSync('tar', ['-x', '-f', '-', '-C', target], { input: buffer, encoding: null });
   if (result.status !== 0) fail('could not extract the source archive');
+}
+
+// The source project's own name stays out of this public repository. It is read from the source folder and
+// its remote, never written here, and taken out of the comments that carry it.
+function sourceNames() {
+  const remote = spawnSync('git', ['-C', source, 'remote', 'get-url', 'origin'], { encoding: 'utf8' }).stdout?.trim();
+  return [...new Set([basename(source), remote && basename(remote, '.git')].filter(Boolean))]
+    .map((name) => name.split(/[^a-z0-9]+/i).filter(Boolean).join('[\\s_-]*'));
+}
+function withoutSourceName(root, files) {
+  for (const name of sourceNames()) for (const file of files) {
+    if (!/\.(html|js|css|md|svg)$/.test(file)) continue;
+    const path = join(root, 'games-shelf', file);
+    const text = readFileSync(path, 'utf8');
+    const clean = text.replace(new RegExp(`${name} local`, 'gi'), 'Local').replace(new RegExp(name, 'gi'), 'this collection');
+    if (clean !== text) writeFileSync(path, clean);
+  }
 }
 
 function readSourceFile(root, path) {
@@ -92,6 +111,7 @@ try {
     ...copiedGames.flatMap(({ key }) => walk(join(sourceRoot, 'games', key)).map((file) => relative(sourceRoot, file))),
   ];
   checkSafety(temp, sourceFiles);
+  withoutSourceName(temp, sourceFiles);
 
   // The untouched originals. What the site serves is packed from them by build.mjs.
   const vendorRoot = join(site, 'vendor/games-shelf');

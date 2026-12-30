@@ -1,6 +1,6 @@
 {
   "sourceRef": "master",
-  "sourceCommit": "e96ec610922efd7ea4ec0090731bd1fcd714a33b",
+  "sourceCommit": "116b5435183c4dfc1f79d1877b030d0cd5af5737",
   "choganRevision": "bfeacb33997c297afdc352004ee97602b956daef",
   "date": "2026-12-30",
   "files": [
@@ -26,7 +26,7 @@
     },
     {
       "path": "games/bricktumble/index.html",
-      "sha256": "35a04b5381a1c637b8f47395f110d924831b3c6d130420da28f94e038ac28fc2"
+      "sha256": "607532ccc178eee5a4f52221e16458e37f548b44b8e9b3e21d1ae2eb54f82b16"
     },
     {
       "path": "games/carrom/icon.svg",
@@ -102,7 +102,7 @@
     },
     {
       "path": "lib/chogan.js",
-      "sha256": "b774ca5da0b7d7e0774e66eb1d6ad541212e39d033b8c406e8970c7cc1218ab5"
+      "sha256": "b90182bd603f91697f35b31998bc7b642b8ebd3bbaf2dcdc5dd4226121de6bf6"
     },
     {
       "path": "lib/cue.js",

@@ -1,4 +1,4 @@
-/* Emerald Kids local game runtime. No app state, menu, or outside navigation. */
+/* Local game runtime. No app state, menu, or outside navigation. */
 (function (global) {
   'use strict';
   var C = {}, currentStrings = {}, pauseHooks = [], resumeHooks = [], start = performance.now();
